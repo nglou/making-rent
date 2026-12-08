@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { hitTest } from './mapRenderer';
+import { hitTest, plateRect, labelLineHeight } from './mapRenderer';
+import { doorRect } from './sprites';
 import { TILE } from './raster';
 import { TOWN } from '../map/townMap';
 
@@ -19,4 +20,23 @@ describe('hitTest', () => {
     expect(hitTest(TOWN, -5, 10, 1)).toBeNull();
     expect(hitTest(TOWN, 99999, 10, 1)).toBeNull();
   });
+});
+
+describe('name plates', () => {
+  for (const scale of [1, 2, 3, 4]) {
+    for (const lines of [1, 2]) {
+      it(`never overlap a door (scale ${scale}, ${lines} line(s))`, () => {
+        for (const b of TOWN.buildings) {
+          const lineH = labelLineHeight(6 * scale); // largest possible line
+          const plate = plateRect(b, scale, b.w * TILE * scale, lineH, lines); // widest possible plate
+          const d = doorRect(b);
+          const [dx, dy, dw, dh] = [d.x * scale, d.y * scale, d.w * scale, d.h * scale];
+          const hit = plate.x < dx + dw && dx < plate.x + plate.w && plate.y < dy + dh && dy < plate.y + plate.h;
+          expect(hit, `${b.place}`).toBe(false);
+          expect(plate.y).toBeGreaterThanOrEqual(b.y * TILE * scale);
+          expect(plate.y + plate.h).toBeLessThanOrEqual((b.y + b.h) * TILE * scale);
+        }
+      });
+    }
+  }
 });

@@ -513,6 +513,15 @@ const BUILDING_COLOURS: Record<PlaceId, [string, string]> = {
   apt_penthouse: ['b', 'W'],
 };
 
+const DOOR_BODY_H = 8;
+/** Height in px of the door's outline box measured up from the sprite's bottom edge (includes the bottom outline row). */
+export const DOOR_OUTLINE_H = DOOR_BODY_H + 2;
+
+/** Door outline rect in tile-pixels (scale 1), relative to the map origin. */
+export function doorRect(b: Building): { x: number; y: number; w: number; h: number } {
+  return { x: (b.door.x) * TILE + 3, y: (b.y + b.h) * TILE - DOOR_OUTLINE_H, w: 10, h: DOOR_OUTLINE_H - 1 };
+}
+
 const buildingCache = new Map<string, SpriteDef>();
 
 /**
@@ -556,10 +565,10 @@ export function buildingSprite(b: Building): SpriteDef {
 
   // door: bottom wall, at the door tile's column, standing on the bottom outline
   const dx = doorCol * TILE + 4;
-  // (8px tall so that 2-tile-high buildings keep room above it for the name plate)
-  const dy = H - 9;
-  rect(dx - 1, dy - 1, 10, 9, 'K');
-  rect(dx, dy, 8, 8, 'N');
+  // (8px body; name plates stay above DOOR_OUTLINE_H, see plateRect in mapRenderer.ts)
+  const dy = H - 1 - DOOR_BODY_H;
+  rect(dx - 1, dy - 1, 10, DOOR_OUTLINE_H - 1, 'K');
+  rect(dx, dy, 8, DOOR_BODY_H, 'N');
   rect(dx + 5, dy + 3, 2, 2, 'Y');
 
   // outer outline

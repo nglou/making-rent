@@ -2,7 +2,7 @@ import type { PlaceId } from '../engine/types';
 import type { Building, Point, TownMap } from '../map/townMap';
 import { PLACES } from '../content/places';
 import { TILE, rasterize } from './raster';
-import { SPRITES, buildingSprite } from './sprites';
+import { SPRITES, buildingSprite, doorRect } from './sprites';
 
 const TILE_KEY: Record<string, string> = { '.': 'grass', '#': 'road', '~': 'water', T: 'tree' };
 
@@ -16,16 +16,39 @@ function splitLabel(text: string): string[] {
   return best < 0 ? [text] : [text.slice(0, best), text.slice(best + 1)];
 }
 
+export interface PlateRect { x: number; y: number; w: number; h: number }
+
+/** Height in px of one label line at font size `size`. */
+export function labelLineHeight(size: number): number {
+  return Math.round(size * 0.85);
+}
+
 /**
- * Name label ON the building: a dark sign plate on the wall band just under the roof
- * (the door sits lower, in the bottom row). Font shrinks in whole-pixel steps from 6 tile-px
- * down to 4 tile-px; if the name still does not fit it wraps to two lines.
+ * Where the name plate goes, in canvas px at `scale`. It sits on the wall band just under the roof
+ * seam; if that would reach the door's outline (short buildings) it moves up onto the roof row.
+ * `trim` is the thin top line of the plate. Pure: no canvas needed.
+ */
+export function plateRect(b: Building, scale: number, plateW: number, lineH: number, lineCount: number): PlateRect {
+  const trim = Math.max(1, Math.round(scale / 2));
+  const h = lineH * lineCount + trim;
+  const wallTop = (b.y + 1) * TILE * scale;
+  const doorTop = doorRect(b).y * scale;
+  const y = wallTop + h <= doorTop ? wallTop : b.y * TILE * scale;
+  const x = Math.round((b.x + b.w / 2) * TILE * scale - plateW / 2);
+  return { x, y, w: plateW, h };
+}
+
+/**
+ * Name label ON the building: a dark sign plate under the roof, clear of the door. The font shrinks
+ * in whole-pixel steps from 6 tile-px down to a minimum; if the name still does not fit it wraps to
+ * two lines (only on 3-tall buildings, where the plate has room; short ones keep shrinking instead).
  */
 function drawLabel(ctx: CanvasRenderingContext2D, b: Building, scale: number): void {
   const text = PLACES[b.place].name;
   const maxW = b.w * TILE * scale - 4 * scale;
   const maxSize = 6 * scale;
-  const minSize = Math.max(8, 4 * scale);
+  const canWrap = b.h >= 3;
+  const minSize = Math.min(maxSize, canWrap ? Math.max(8, 4 * scale) : 8);
   const widest = (lines: string[]) => Math.max(...lines.map((l) => ctx.measureText(l).width));
   let size = maxSize;
   let lines = [text];
@@ -34,7 +57,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, b: Building, scale: number): v
     size -= 1;
     ctx.font = `${size}px VT323, monospace`;
   }
-  if (widest(lines) > maxW) {
+  if (canWrap && widest(lines) > maxW) {
     lines = splitLabel(text);
     size = maxSize;
     ctx.font = `${size}px VT323, monospace`;
@@ -43,22 +66,19 @@ function drawLabel(ctx: CanvasRenderingContext2D, b: Building, scale: number): v
       ctx.font = `${size}px VT323, monospace`;
     }
   }
-  const lineH = Math.round(size * 0.85);
+  const lineH = labelLineHeight(size);
   const tw = Math.min(widest(lines), maxW);
-  const pad = Math.max(1, Math.round(scale));
-  const plateW = Math.round(tw + 4 * scale);
-  const plateH = lineH * lines.length + 2 * pad;
-  const cx = (b.x + b.w / 2) * TILE * scale;
-  const plateX = Math.round(cx - plateW / 2);
-  const plateY = (b.y + 1) * TILE * scale + scale; // top of the wall band, just under the roof seam
+  const plate = plateRect(b, scale, Math.round(tw + 4 * scale), lineH, lines.length);
+  const trim = Math.max(1, Math.round(scale / 2));
   ctx.fillStyle = '#10101c';
-  ctx.fillRect(plateX, plateY, plateW, plateH);
+  ctx.fillRect(plate.x, plate.y, plate.w, plate.h);
   ctx.fillStyle = '#fbe033';
-  ctx.fillRect(plateX, plateY, plateW, Math.max(1, Math.round(scale / 2))); // thin trim line
+  ctx.fillRect(plate.x, plate.y, plate.w, trim); // thin trim line
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  const cx = plate.x + plate.w / 2;
   lines.forEach((line, i) => {
-    const y = Math.round(plateY + pad + lineH * (i + 0.5));
+    const y = Math.round(plate.y + trim + lineH * (i + 0.5));
     ctx.lineJoin = 'round';
     ctx.lineWidth = Math.max(2, Math.round(scale * 0.8));
     ctx.strokeStyle = '#10101c';
