@@ -70,7 +70,10 @@ describe('content integrity', () => {
   it('TRACK_COURSES chains start with ged and each course\'s prereqs appear earlier in its chain', () => {
     for (const chain of Object.values(TRACK_COURSES)) {
       expect(chain[0]).toBe('ged');
-      chain.forEach((c, i) => COURSES[c].prereqs.forEach((p) => expect(chain.indexOf(p)).toBeLessThan(i)));
+      chain.forEach((c, i) => COURSES[c].prereqs.forEach((p) => {
+        expect(chain).toContain(p);
+        expect(chain.indexOf(p)).toBeLessThan(i);
+      }));
     }
   });
 
