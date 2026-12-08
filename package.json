@@ -1,0 +1,32 @@
+{
+  "name": "making-rent",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/check-build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "balance": "vite-node scripts/balance.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "18.19.130",
+    "happy-dom": "15.11.7",
+    "typescript": "5.9.3",
+    "vite": "5.4.21",
+    "vite-node": "2.1.9",
+    "vite-plugin-singlefile": "2.0.3",
+    "vitest": "2.1.9"
+  },
+  "dependencies": {
+    "@fontsource/vt323": "5.3.1"
+  },
+  "private": true,
+  "type": "module"
+}
