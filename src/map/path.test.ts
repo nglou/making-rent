@@ -38,6 +38,12 @@ describe('town map and pathfinding', () => {
       expect(overlap).toBe(false);
     }
   });
+  it('every door is on its building bottom row with a road tile directly below', () => {
+    for (const b of TOWN.buildings) {
+      expect(b.door.y, b.place).toBe(b.y + b.h - 1);
+      expect(TOWN.tiles[b.door.y + 1]?.[b.door.x], b.place).toBe('#');
+    }
+  });
   it('every building can reach every other building', () => {
     for (const a of TOWN.buildings) for (const b of TOWN.buildings) if (a !== b)
       expect(findPath(TOWN, a.place, b.place).length).toBeGreaterThan(1);
@@ -67,6 +73,8 @@ describe('town map and pathfinding', () => {
   it('faster speed never costs more hours', () => { expect(travelHours(TOWN, 'apt_room', 'tower', 4)).toBeLessThan(travelHours(TOWN, 'apt_room', 'tower', 1)); });
   it('pricier housing is closer to town: average walk to non-apartment places falls as rent rises', () => {
     const homes = Object.values(APARTMENTS).sort((a, b) => a.rent - b.rent);
+    expect(homes.length).toBe(Object.keys(APARTMENTS).length);
+    expect(homes.length).toBe(4);
     const aptPlaces = new Set(homes.map(h => h.place));
     const targets = Object.keys(PLACES).filter(p => !aptPlaces.has(p as PlaceId)) as PlaceId[];
     expect(targets.length).toBe(13);

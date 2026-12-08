@@ -40,4 +40,21 @@ describe('sprites', () => {
       }
     }
   });
+  it('buildingSprite draws the door in the bottom tile row, in the door tile column only', () => {
+    for (const b of TOWN.buildings) {
+      const s = buildingSprite(b);
+      const col = b.door.x - b.x;
+      const row = s.rows[s.h - 3]; // door side-outline row, inside the bottom wall tile row
+      for (let tx = 0; tx < b.w; tx++) {
+        const tile = row.slice(tx * TILE + 1, (tx + 1) * TILE - 1); // ignore the sprite-edge outline
+        if (tx === col) {
+          expect(row[tx * TILE + 3], `${b.place} door left edge`).toBe('K');
+          expect(row[tx * TILE + 12], `${b.place} door right edge`).toBe('K');
+          expect(row.slice(tx * TILE + 4, tx * TILE + 12), `${b.place} door body`).toMatch(/^N+$/);
+        } else {
+          expect(tile.includes('K'), `${b.place} tile ${tx} has no door`).toBe(false);
+        }
+      }
+    }
+  });
 });
