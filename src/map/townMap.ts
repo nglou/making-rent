@@ -47,12 +47,12 @@ export const TOWN: TownMap = {
     // third band
     b('video', 1, 9, 3, 3, { x: 2, y: 9 }),
     b('computers', 7, 9, 3, 3, { x: 8, y: 9 }),
-    b('furniture', 13, 9, 3, 3, { x: 14, y: 9 }),
-    b('rentals', 19, 9, 3, 3, { x: 20, y: 9 }),
+    b('furniture', 19, 9, 3, 3, { x: 20, y: 9 }),
+    b('apt_flat', 13, 9, 3, 3, { x: 14, y: 9 }),
     // south band; Dockside sits at the far corner beside the water
     b('apt_room', 1, 13, 3, 2, { x: 2, y: 13 }),
     b('apt_studio', 7, 13, 3, 2, { x: 8, y: 13 }),
     b('wheels', 13, 13, 3, 2, { x: 14, y: 13 }),
-    b('apt_flat', 19, 13, 3, 2, { x: 20, y: 13 }),
+    b('rentals', 19, 13, 3, 2, { x: 20, y: 13 }),
   ],
 };

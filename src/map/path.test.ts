@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { TOWN } from './townMap';
 import { findPath, travelHours } from './path';
+import type { PlaceId } from '../engine/types';
 import { B } from '../content/balance';
+import { APARTMENTS } from '../content/apartments';
+import { PLACES } from '../content/places';
 
 describe('town map and pathfinding', () => {
   it('layout is 24x16 with in-bounds, non-overlapping buildings and valid doors', () => {
@@ -62,4 +65,12 @@ describe('town map and pathfinding', () => {
     expect(travelHours(TOWN, 'diner', 'apt_room', 1)).toBe(Math.ceil(s2 / B.TILES_PER_HOUR));
   });
   it('faster speed never costs more hours', () => { expect(travelHours(TOWN, 'apt_room', 'tower', 4)).toBeLessThan(travelHours(TOWN, 'apt_room', 'tower', 1)); });
+  it('pricier housing is closer to town: average walk to non-apartment places falls as rent rises', () => {
+    const homes = Object.values(APARTMENTS).sort((a, b) => a.rent - b.rent);
+    const aptPlaces = new Set(homes.map(h => h.place));
+    const targets = Object.keys(PLACES).filter(p => !aptPlaces.has(p as PlaceId)) as PlaceId[];
+    expect(targets.length).toBe(13);
+    const avg = homes.map(h => targets.reduce((s, t) => s + travelHours(TOWN, h.place, t, 1), 0) / targets.length);
+    for (let i = 1; i < avg.length; i++) expect(avg[i]).toBeLessThan(avg[i - 1]);
+  });
 });
