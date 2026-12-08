@@ -8,6 +8,7 @@ import { TILE, rasterize } from '../render/raster';
 import { drawActor, drawTown } from '../render/mapRenderer';
 import { positionAt } from '../render/walk';
 import { TOWN } from '../map/townMap';
+import { findPath } from '../map/path';
 import { PLACES } from '../content/places';
 import type { PlaceId } from '../engine/types';
 import type { Point } from '../map/townMap';
@@ -49,9 +50,9 @@ function blank(w: number, h: number): { canvas: HTMLCanvasElement; ctx: CanvasRe
 }
 
 const SPEED = 3; // tiles per second
-// Roads: y=4 / y=8 / y=12 rows, x=5 / 11 / 17 columns.
-const PLAYER_PATH: Point[] = [{ x: 2, y: 5 }, { x: 2, y: 4 }, { x: 8, y: 4 }, { x: 8, y: 5 }];
-const RIVAL_PATH: Point[] = [{ x: 14, y: 5 }, { x: 14, y: 4 }, { x: 11, y: 4 }, { x: 11, y: 8 }, { x: 2, y: 8 }, { x: 2, y: 9 }];
+// Demo walks follow real road tiles: doors are real, the BFS path between them is all '#'.
+const PLAYER_PATH: Point[] = findPath(TOWN, 'diner', 'employment');
+const RIVAL_PATH: Point[] = findPath(TOWN, 'bank', 'video');
 
 /** Walk the path forward, then back, forever. */
 function pingPong(path: Point[], t: number): { pos: Point; frame: 0 | 1 } {

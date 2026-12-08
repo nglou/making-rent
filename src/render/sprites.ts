@@ -513,16 +513,11 @@ const BUILDING_COLOURS: Record<PlaceId, [string, string]> = {
   apt_penthouse: ['b', 'W'],
 };
 
-/** Tile row (0-based, inside the building) that holds the roof: the side away from the door. */
-export function roofRow(b: Building): number {
-  return b.door.y === b.y ? b.h - 1 : 0;
-}
-
 const buildingCache = new Map<string, SpriteDef>();
 
 /**
- * Procedural facade: one roof tile row (icon is drawn on it), wall rows with windows,
- * and a door at the door tile. Outlined in K. Sized w*TILE x h*TILE.
+ * Procedural facade: one roof tile row at the top (icon is drawn on it), wall rows with windows,
+ * and a door in the bottom row at the door tile's column. Outlined in K. Sized w*TILE x h*TILE.
  */
 export function buildingSprite(b: Building): SpriteDef {
   const key = `${b.place}:${b.w}x${b.h}:${b.door.x - b.x},${b.door.y - b.y}`;
@@ -537,24 +532,20 @@ export function buildingSprite(b: Building): SpriteDef {
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) px[j][i] = c;
   };
 
-  const rr = roofRow(b);
   const doorCol = b.door.x - b.x;
-  const doorRowTop = b.door.y === b.y;
 
-  // roof tile row (diner gets alternating red/white stripes)
-  rect(0, rr * TILE, W, TILE, roof);
+  // roof tile row at the top (diner gets alternating red/white stripes)
+  rect(0, 0, W, TILE, roof);
   if (b.place === 'diner') {
-    for (let i = 0; i < W; i += 4) if ((i / 4) % 2 === 1) rect(i, rr * TILE, 4, TILE, 'W');
+    for (let i = 0; i < W; i += 4) if ((i / 4) % 2 === 1) rect(i, 0, 4, TILE, 'W');
   }
   // shadow line where roof meets wall
-  rect(0, rr === 0 ? TILE - 1 : rr * TILE, W, 1, 'K');
+  rect(0, TILE - 1, W, 1, 'K');
 
-  // windows on every wall tile that isn't the door tile
-  for (let ty = 0; ty < b.h; ty++) {
-    if (ty === rr) continue;
+  // windows on every wall tile that isn't the door tile (door is in the bottom row)
+  for (let ty = 1; ty < b.h; ty++) {
     for (let tx = 0; tx < b.w; tx++) {
-      const isDoorTile = tx === doorCol && ty === (doorRowTop ? 0 : b.h - 1);
-      if (isDoorTile) continue;
+      if (tx === doorCol && ty === b.h - 1) continue;
       const x = tx * TILE + 4;
       const y = ty * TILE + 5;
       rect(x - 1, y - 1, 8, 8, 'K');
@@ -563,12 +554,13 @@ export function buildingSprite(b: Building): SpriteDef {
     }
   }
 
-  // door: touches the edge facing the road
+  // door: bottom wall, at the door tile's column, standing on the bottom outline
   const dx = doorCol * TILE + 4;
-  const dy = doorRowTop ? 0 : (b.h - 1) * TILE + 4;
-  rect(dx - 1, doorRowTop ? 0 : dy - 1, 10, 13, 'K');
-  rect(dx, dy, 8, doorRowTop ? 11 : 12, 'N');
-  rect(dx + 5, dy + 6, 2, 2, 'Y');
+  // (8px tall so that 2-tile-high buildings keep room above it for the name plate)
+  const dy = H - 9;
+  rect(dx - 1, dy - 1, 10, 9, 'K');
+  rect(dx, dy, 8, 8, 'N');
+  rect(dx + 5, dy + 3, 2, 2, 'Y');
 
   // outer outline
   rect(0, 0, W, 1, 'K');
