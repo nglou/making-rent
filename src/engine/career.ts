@@ -1,5 +1,5 @@
 import { registerHandlers } from './registry';
-import { needHours, needPlace } from './actions';
+import { needHours, needPlace } from './guards';
 import { dressLevel, ownsItem } from './actor';
 import type { ActorState, JobId } from './types';
 import { B } from '../content/balance';
@@ -26,12 +26,6 @@ export function jobEligibility(a: ActorState, id: JobId, week: number): { ok: bo
 export function wageOf(a: ActorState): number {
   if (!a.job) return 0;
   return Math.round(JOBS[a.job].wage * a.wageMultiplier * 100) / 100;
-}
-
-/** Price of one week of groceries. */
-export function groceryPrice(a: ActorState): number {
-  const discount = ownsItem(a, 'microwave') ? B.MICROWAVE_GROCERY_DISCOUNT : 0;
-  return Math.round(B.GROCERY_WEEK_PRICE * (1 - discount));
 }
 
 registerHandlers({

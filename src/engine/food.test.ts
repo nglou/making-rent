@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { newTestGame, act, fail } from './testkit';
-import { groceryPrice } from './career';
+import { groceryPrice } from './food';
 import { addItem } from './actor';
 import { B } from '../content/balance';
 

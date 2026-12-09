@@ -1,8 +1,14 @@
 import { registerHandlers } from './registry';
-import { needCash, needHours, needPlace } from './actions';
-import { groceryPrice } from './career';
+import { needCash, needHours, needPlace } from './guards';
 import { ownsItem } from './actor';
+import type { ActorState } from './types';
 import { B } from '../content/balance';
+
+/** Price of one week of groceries. */
+export function groceryPrice(a: ActorState): number {
+  const discount = ownsItem(a, 'microwave') ? B.MICROWAVE_GROCERY_DISCOUNT : 0;
+  return Math.round(B.GROCERY_WEEK_PRICE * (1 - discount));
+}
 
 registerHandlers({
   eatMeal(_s, a) {
