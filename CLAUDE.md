@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Spec (binding authority): `docs/superpowers/specs/2026-12-08-90s-life-sim-design.md`
 - Implementation plan (20 tasks): `docs/superpowers/plans/2026-12-08-making-rent-v1.md`
 
-The game is built task by task from that plan. Tasks 1–7 are done: scaffold, types/RNG, content, map, art, the engine core (new game, action dispatcher, travel), and jobs/food. README.md has the live status table. Read a task's section of the plan before working on it.
+The game is built task by task from that plan. Tasks 1–9 are done: scaffold, types/RNG, content, map, art, the engine core (new game, action dispatcher, travel), jobs/food, goals and end of week, and saves plus the title and new-game screens. README.md has the live status table. Read a task's section of the plan before working on it.
 
 ## Commands
 
@@ -31,7 +31,7 @@ npm run balance                       # headless pacing report (scripts/balance.
 ## Architecture
 
 ```
-src/engine   pure rules: types.ts (ALL shared types), rng.ts; later actions/week/etc.
+src/engine   pure rules: types.ts (ALL shared types), rng.ts, registry.ts + guards.ts (leaf modules handlers import), actions.ts, week.ts, goals.ts, handler modules
 src/content  typed game data + B (balance.ts): every tunable number lives here
 src/map      TOWN layout (24×16 tiles) and BFS pathfinding / travelHours
 src/ai       rival bot using the same engine actions (Task 17+)
