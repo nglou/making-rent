@@ -8,7 +8,7 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 ## Status
 
-🚧 **In development: 10 of 20 tasks done. Not playable yet.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
+🚧 **In development: 11 of 20 tasks done. First playable build: walk, eat, get a job, work, end weeks, pay rent.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
 
 | # | Task | Status |
 |---|---|---|
@@ -22,8 +22,8 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 8 | Goals and end of week | ✅ Done |
 | 9 | Saving, UI shell, title and new-game screens | ✅ Done |
 | 10 | Town screen, HUD, status screen, click-to-walk | ✅ Done |
-| 11 | Location screens, End Week, win screen: **🎮 first playable** | ⏭ Next |
-| 12 | College and education | ⬜ |
+| 11 | Location screens, End Week, win screen: **🎮 first playable** | ✅ Done |
+| 12 | College and education | ⏭ Next |
 | 13 | Shops, possessions, vehicles and pawn | ⬜ |
 | 14 | Apartments and relaxing | ⬜ |
 | 15 | Bank and real estate | ⬜ |
@@ -35,9 +35,9 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 **What you can try today:**
 - `npm run dev` and open `/art.html` to see the town map, characters, building icons and palette, with the player and rival walking around town.
-- `npm test` runs 136 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, goals, end of week), saving, and the title, new-game, town, HUD and status screens.
+- `npm test` runs 165 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, goals, end of week), saving, and the title, new-game, town, HUD and status screens.
 
-The game page (`/`) shows the title and new-game screens and saves your game, then the town: click a building to walk there (hours drop, the game saves), with the HUD, goal bars and a Status screen. Buildings have no inside screens yet (Task 11).
+The game page (`/`) is playable: start a game, click a building to walk there (hours drop, the game saves), eat at the diner, buy groceries at the mart, apply for jobs at Hire Ground Employment, work your shifts, then End Week to pay rent and see the week summary. Missing rent risks eviction. Reload to continue, and reaching your goals (or the rival reaching theirs) brings the end screen with Retire or Keep living. Other buildings show "Closed for renovation" until later tasks.
 
 ## Running it
 

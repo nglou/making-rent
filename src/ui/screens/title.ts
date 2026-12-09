@@ -1,4 +1,5 @@
 import { h } from '../dom';
+import { RIVAL_NAME } from '../../content/characters';
 import type { LoadResult } from '../../save/save';
 
 export function renderTitle(p: { load: LoadResult; savingOff: boolean; onContinue(): void; onNewGame(): void }): HTMLElement {
@@ -10,7 +11,7 @@ export function renderTitle(p: { load: LoadResult; savingOff: boolean; onContinu
   };
   return h('div', { class: 'screen title' },
     h('h1', {}, 'Making Rent'),
-    h('p', { class: 'tagline' }, 'Pay the rent. Climb the ladder. Beat Chip Malone.'),
+    h('p', { class: 'tagline' }, `Pay the rent. Climb the ladder. Beat ${RIVAL_NAME}.`),
     lost && h('p', { class: 'notice' }, "Your old save couldn't be loaded."),
     p.savingOff && h('p', { class: 'notice' }, "Saving is off in this browser — progress won't be kept."),
     h('div', { class: 'menu' },

@@ -1,0 +1,120 @@
+import type { Action, ActorState, GameState, PlaceId } from '../../engine/types';
+import { MENU_BUILDERS, placeActions, type ActionOption } from '../../engine/placeActions';
+import { jobEligibility, wageOf } from '../../engine/career';
+import { homePlace } from '../../engine/actor';
+import { JOBS } from '../../content/jobs';
+import { PLACES } from '../../content/places';
+import { ITEMS } from '../../content/items';
+import { APARTMENTS } from '../../content/apartments';
+import { PALETTE } from '../../render/palette';
+import { SPRITES } from '../../render/sprites';
+import { rasterize } from '../../render/raster';
+import { h } from '../dom';
+import { money } from '../hud';
+
+const line = (text: string) => h('div', { class: 'info-line' }, text);
+
+function employmentPanel(s: GameState, a: ActorState): HTMLElement {
+  return h('div', { class: 'info-panel employment' },
+    ...Object.values(JOBS).map((j) => {
+      const el = jobEligibility(a, j.id, s.week);
+      return h('div', { class: 'job-row', 'data-job': j.id },
+        h('span', { class: el.ok ? 'check ok' : 'check no' }, el.ok ? '✓' : '✗'),
+        ` ${j.name} (rank ${j.rank}) ${money(j.wage)}/hr`,
+        ...el.missing.map((m) => h('div', { class: 'small' }, `✗ ${m}`)));
+    }));
+}
+
+function workplacePanel(s: GameState, a: ActorState): HTMLElement {
+  const job = JOBS[a.job!];
+  return h('div', { class: 'info-panel workplace' },
+    line(`Job: ${job.name}`),
+    line(`Wage: ${money(wageOf(a))}/hr`),
+    line(`Hours worked this week: ${a.workedThisWeek}`));
+}
+
+function homePanel(place: PlaceId) {
+  return (s: GameState, a: ActorState): HTMLElement => {
+    if (homePlace(a) !== place) return h('div', { class: 'info-panel' }, line("This isn't your place."));
+    const wk = a.rentDueWeek - s.week;
+    const items = a.items.map((i) => ITEMS[i.itemId].name);
+    return h('div', { class: 'info-panel home' },
+      line(`Groceries: ${a.groceries} week${a.groceries === 1 ? '' : 's'}`),
+      line(`Possessions: ${items.length ? items.join(', ') : 'None'}`),
+      line(`Next rent: ${money(APARTMENTS[a.apartment].rent)} ${wk <= 0 ? 'due this week' : `due in ${wk} wk`}`));
+  };
+}
+
+/** Later tasks add entries. A place with neither a menu nor a panel is closed. */
+export const INFO_PANELS: Partial<Record<PlaceId, (s: GameState, a: ActorState) => HTMLElement>> = {
+  employment: employmentPanel,
+  apt_room: homePanel('apt_room'),
+  apt_studio: homePanel('apt_studio'),
+  apt_flat: homePanel('apt_flat'),
+  apt_penthouse: homePanel('apt_penthouse'),
+};
+
+const ICON_SCALE = 4;
+
+function headerCanvas(place: PlaceId): HTMLElement | null {
+  const sprite = SPRITES[`icon_${place}`];
+  if (!sprite) return null;
+  const canvas = document.createElement('canvas');
+  let ctx: CanvasRenderingContext2D | null = null;
+  try { ctx = canvas.getContext('2d'); } catch { ctx = null; }
+  if (!ctx) return null;
+  const size = sprite.w * ICON_SCALE;
+  canvas.width = size * 4;
+  canvas.height = size;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = PALETTE.D;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = PALETTE.K;
+  ctx.fillRect(0, canvas.height - ICON_SCALE * 2, canvas.width, ICON_SCALE * 2);
+  ctx.drawImage(rasterize(sprite, ICON_SCALE), (canvas.width - size) / 2, 0);
+  canvas.className = 'place-header';
+  return canvas;
+}
+
+function suffix(o: ActionOption): string {
+  const parts: string[] = [];
+  if (o.cost > 0) parts.push(money(o.cost));
+  if (o.cost < 0) parts.push(`+${money(-o.cost)}`);
+  if (o.hours > 0) parts.push(`${o.hours}h`);
+  return parts.length ? ` (${parts.join(', ')})` : '';
+}
+
+function optionButton(o: ActionOption, onAction: (a: Action) => void): HTMLElement {
+  const a = o.action;
+  const extra: Record<string, unknown> = { 'data-type': a.type };
+  if (a.type === 'applyJob') extra['data-job'] = a.job;
+  return h('button', {
+    class: 'btn option', ...extra, disabled: !o.enabled,
+    onclick: () => { if (o.enabled) onAction(a); },
+  }, o.label + suffix(o), !o.enabled && o.reason ? h('small', { class: 'reason' }, ` ${o.reason}`) : null);
+}
+
+export function renderLocation(
+  s: GameState, place: PlaceId, on: { action(a: Action): void; leave(): void },
+): HTMLElement {
+  const a = s.player;
+  const panels: HTMLElement[] = [];
+  const info = INFO_PANELS[place];
+  if (info) panels.push(info(s, a));
+  if (a.job && JOBS[a.job].place === place) panels.push(workplacePanel(s, a));
+  const options = placeActions(s, 'player', place);
+  const closed = !MENU_BUILDERS[place] && panels.length === 0 && options.length === 0;
+
+  const groups = new Map<string, ActionOption[]>();
+  for (const o of options) groups.set(o.group, [...(groups.get(o.group) ?? []), o]);
+
+  return h('div', { class: 'location-view', 'data-place': place },
+    headerCanvas(place),
+    h('h2', {}, PLACES[place].name),
+    ...panels,
+    closed && h('p', { class: 'closed' }, 'Closed for renovation — opening soon!'),
+    ...[...groups].map(([name, opts]) =>
+      h('div', { class: 'option-group' }, h('h3', {}, name), ...opts.map((o) => optionButton(o, on.action)))),
+    h('button', { class: 'btn', 'data-action': 'leave', onclick: () => on.leave() }, 'Leave'),
+  );
+}

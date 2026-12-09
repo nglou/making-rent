@@ -80,3 +80,41 @@ describe('travelTo', () => {
     expect(root.textContent).toContain('You arrive at');
   });
 });
+
+describe('app hardening', () => {
+  it('says "Saving is off" exactly once', () => {
+    const root = document.createElement('div');
+    const app = new App(root, null);
+    app.state = setPlayer(newTestGame(), { location: 'diner', cash: 100 });
+    app.showTown();
+    app.dispatch({ type: 'eatMeal' });
+    app.dispatch({ type: 'eatMeal' });
+    expect(root.textContent!.split('Saving is off').length - 1).toBe(1);
+  });
+
+  it('End Week in the not-enough-hours prompt calls app.endWeek', async () => {
+    const { app, root } = setup({ hoursLeft: 0 });
+    let calls = 0;
+    app.endWeek = () => { calls++; };
+    await app.travelTo(target);
+    (root.querySelector('[data-action=prompt-end-week]') as HTMLElement).click();
+    expect(calls).toBe(1);
+  });
+
+  it('ignores dispatch while busy', () => {
+    const { app } = setup({ location: 'diner', cash: 100 });
+    app.busy = true;
+    expect(app.dispatch({ type: 'eatMeal' })).toBe(false);
+    expect(app.state!.player.cash).toBe(100);
+  });
+
+  it('a rejected walk is logged and clears busy', async () => {
+    const root = document.createElement('div');
+    const app = new App(root, memoryStore(), { animateWalk: () => Promise.reject(new Error('boom')) });
+    app.state = newTestGame();
+    app.showTown();
+    await app.walkTo(target);
+    expect(app.busy).toBe(false);
+    expect(root.textContent).toContain('boom');
+  });
+});

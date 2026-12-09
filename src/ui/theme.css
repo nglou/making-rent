@@ -54,3 +54,17 @@ input[type=text], input[type=number] {
 .prompt .btn { margin: 0 6px; }
 .status-row { display: flex; gap: 16px; justify-content: space-between; text-align: left; }
 .status-label { color: var(--c-Y, #fbe033); }
+
+/* Location screens and end flow */
+.location { text-align: left; }
+.place-header { display: block; margin: 0 auto 8px; }
+.info-panel { margin: 8px 0; }
+.job-row .check.ok { color: var(--c-G, #38b83c); }
+.job-row .check.no { color: var(--c-O, #f08a24); }
+.small, .reason { font-size: 0.7em; color: var(--c-O, #f08a24); }
+.option-group { margin: 8px 0; }
+.option-group h3 { margin: 4px 0; color: var(--c-Y, #fbe033); }
+.option { display: block; margin: 4px 0; text-align: left; }
+.closed { color: var(--c-L, #b8bcc8); }
+.week-summary, .end { max-width: 640px; margin: 0 auto; }
+.sale { color: var(--c-Y, #fbe033); }

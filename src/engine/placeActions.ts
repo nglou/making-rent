@@ -1,0 +1,84 @@
+import type { Action, ActorId, ActorState, GameState, PlaceId } from './types';
+import { applyAction } from './actions';
+import { getActor, ownsItem } from './actor';
+import { jobEligibility } from './career';
+import { JOBS } from '../content/jobs';
+
+export interface ActionOption {
+  label: string;
+  action: Action;
+  hours: number;
+  cost: number;
+  enabled: boolean;
+  reason?: string;
+  group: string;
+}
+
+export type MenuEntry = { label: string; action: Action; group: string };
+
+/** Place-specific menus. Later tasks add entries; places without one get only the generic job options. */
+export const MENU_BUILDERS: Partial<Record<PlaceId, (s: GameState, a: ActorState) => MenuEntry[]>> = {
+  diner: () => [{ label: 'Eat meal', action: { type: 'eatMeal' }, group: 'Food' }],
+  mart: (_s, a) => [
+    { label: 'Buy groceries (1 week)', action: { type: 'buyGroceries', weeks: 1 }, group: 'Food' },
+    ...(ownsItem(a, 'fridge')
+      ? [{ label: 'Buy groceries (4 weeks)', action: { type: 'buyGroceries', weeks: 4 } as Action, group: 'Food' }]
+      : []),
+  ],
+};
+
+const WORK_CHOICES = [4, 8];
+
+/** Hours and cash an action would take, measured by running the real rules on a copy. */
+function measure(s: GameState, actorId: ActorId, action: Action, place: PlaceId) {
+  const before = getActor(s, actorId);
+  const r = applyAction(s, actorId, action);
+  if (r.ok) {
+    const after = getActor(r.state, actorId);
+    return { ok: true as const, error: '', hours: before.hoursLeft - after.hoursLeft, cost: before.cash - after.cash };
+  }
+  // Rejected: re-run on a well-off copy standing in the right place, to learn the nominal price.
+  const rich = structuredClone(s);
+  const ra = getActor(rich, actorId);
+  ra.cash = 1_000_000_000;
+  ra.hoursLeft = 1000;
+  ra.location = place;
+  const rr = applyAction(rich, actorId, action);
+  const hours = rr.ok ? 1000 - getActor(rr.state, actorId).hoursLeft : 0;
+  const cost = rr.ok ? 1_000_000_000 - getActor(rr.state, actorId).cash : 0;
+  return { ok: false as const, error: r.error, hours, cost };
+}
+
+function genericCandidates(s: GameState, a: ActorState, place: PlaceId): MenuEntry[] {
+  const out: MenuEntry[] = [];
+  for (const job of Object.values(JOBS)) {
+    if (place === 'employment' || job.place === place) {
+      out.push({ label: `Apply: ${job.name}`, action: { type: 'applyJob', job: job.id }, group: 'Jobs' });
+    }
+  }
+  if (a.job && JOBS[a.job].place === place) {
+    const amounts = [...WORK_CHOICES];
+    if (a.hoursLeft > 0 && !amounts.includes(a.hoursLeft)) amounts.push(a.hoursLeft);
+    for (const n of amounts) {
+      const all = n === a.hoursLeft && !WORK_CHOICES.includes(n);
+      out.push({ label: all ? `Work all ${n} hrs` : `Work ${n} hrs`, action: { type: 'work', hours: n }, group: 'Work' });
+    }
+    out.push({ label: 'Quit job', action: { type: 'quitJob' }, group: 'Work' });
+  }
+  return out;
+}
+
+export function placeActions(s: GameState, actorId: ActorId, place: PlaceId): ActionOption[] {
+  const a = getActor(s, actorId);
+  const candidates = [...(MENU_BUILDERS[place]?.(s, a) ?? []), ...genericCandidates(s, a, place)];
+  return candidates.map((c) => {
+    const m = measure(s, actorId, c.action, place);
+    let enabled = m.ok;
+    let reason = m.ok ? undefined : m.error;
+    if (c.action.type === 'applyJob') {
+      const el = jobEligibility(a, c.action.job, s.week);
+      if (!el.ok) { enabled = false; reason = el.missing.join('; '); }
+    }
+    return { label: c.label, action: c.action, hours: m.hours, cost: m.cost, enabled, ...(enabled ? {} : { reason }), group: c.group };
+  });
+}

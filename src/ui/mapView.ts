@@ -94,6 +94,12 @@ export class MapView {
     });
   }
 
+  /** Stop for good: end any walk without painting. Call when the town screen is replaced. */
+  dispose(): void {
+    this.last = null;
+    this.finish?.();
+  }
+
   /** End a walk in progress at once. */
   skip(): void {
     const f = this.finish;

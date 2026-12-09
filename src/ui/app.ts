@@ -1,21 +1,26 @@
-import type { ActorId, GameState, NewGameOptions } from '../engine/types';
+import type { ActorId, GameState, NewGameOptions, WeekReport } from '../engine/types';
 import type { Point } from '../map/townMap';
 import { createNewGame } from '../engine/state';
 import { PALETTE } from '../render/palette';
 import { applyAction } from '../engine/actions';
+import { endWeek as runEndWeek } from '../engine/week';
 import { NOT_ENOUGH_HOURS } from '../engine/travel';
 import { speedOf } from '../engine/actor';
 import type { Action, PlaceId } from '../engine/types';
 import { findPath } from '../map/path';
 import { TOWN } from '../map/townMap';
 import { PLACES } from '../content/places';
-import { loadGame, saveGame, type LoadResult } from '../save/save';
+import { clearSave, loadGame, saveGame, type LoadResult } from '../save/save';
 import type { KeyValueStore } from '../save/storage';
 import { h } from './dom';
 import { renderTitle } from './screens/title';
 import { renderNewGame } from './screens/newGame';
 import { renderTown, type TownScreen } from './screens/town';
 import { renderStatus } from './screens/status';
+import { renderLocation } from './screens/location';
+import { renderWeekSummary } from './screens/weekSummary';
+import { renderEndScreen, renderRetirement } from './screens/endScreen';
+import { renderHud } from './hud';
 import { MapView } from './mapView';
 
 const LOG_LINES = 5;
@@ -32,6 +37,8 @@ export class App {
   private mapView: MapView | null = null;
   private log: string[] = [];
   private savingWarned = false;
+  private lastError: string | null = null;
+  private place: PlaceId | null = null;
 
   constructor(private root: HTMLElement, private store: KeyValueStore | null, deps: Partial<AppDeps> = {}) {
     this.deps = deps;
@@ -43,7 +50,11 @@ export class App {
     this.showTitle();
   }
 
-  private mount(el: HTMLElement): void {
+  private mount(el: HTMLElement, place: PlaceId | null = null): void {
+    this.mapView?.dispose();
+    this.mapView = null;
+    this.town = null;
+    this.place = place;
     this.root.replaceChildren(el);
   }
 
@@ -52,7 +63,12 @@ export class App {
     this.mount(renderTitle({
       load,
       savingOff: this.store === null,
-      onContinue: () => { if (load.kind === 'ok') { this.state = load.state; this.showTown(); } },
+      onContinue: () => {
+        if (load.kind !== 'ok') return;
+        this.state = load.state;
+        if (this.state.phase === 'won' || this.state.phase === 'lost') this.showEnd();
+        else this.showTown();
+      },
       onNewGame: () => this.showNewGame(),
     }));
   }
@@ -76,15 +92,15 @@ export class App {
       onEndWeek: () => this.endWeek(),
       onStatus: () => this.showStatus(),
     });
-    this.town = town;
     this.mount(town.el);
+    this.town = town;
     this.mapView = new MapView(town.canvas);
-    this.mapView.onBuildingClick((p) => { void this.travelTo(p); });
+    this.mapView.onBuildingClick((p) => { void this.walkTo(p); });
     this.mapView.draw(state);
   }
 
   private showStatus(): void {
-    if (!this.town || !this.state) return;
+    if (this.busy || !this.town || !this.state) return;
     const close = this.town.modal(renderStatus(this.state, () => close()));
   }
 
@@ -94,27 +110,45 @@ export class App {
 
   private refresh(): void {
     if (!this.state) return;
+    if (this.place) { this.renderLocationScreen(this.place); return; }
     this.town?.refresh(this.state, this.log);
     this.mapView?.draw(this.state);
   }
 
   dispatch(a: Action): boolean {
-    if (!this.state) return false;
+    if (this.busy || !this.state) return false;
     const r = applyAction(this.state, 'player', a);
     if (!r.ok) {
+      this.lastError = r.error;
       this.say([r.error]);
       this.refresh();
       return false;
     }
+    this.lastError = null;
     this.state = r.state;
-    const saved = saveGame(this.store, this.state);
+    this.persist();
     this.say(r.messages);
-    if (!saved && !this.savingWarned) {
+    this.refresh();
+    return true;
+  }
+
+  /** Save, and tell the player once if saving is unavailable. */
+  private persist(): void {
+    if (!this.state) return;
+    if (!saveGame(this.store, this.state) && !this.savingWarned) {
       this.savingWarned = true;
       this.say(['Saving is off in this browser']);
     }
-    this.refresh();
-    return true;
+  }
+
+  /** Click handler for a building: a failed walk is reported in the log. */
+  async walkTo(p: PlaceId): Promise<void> {
+    try {
+      await this.travelTo(p);
+    } catch (e) {
+      this.say([`Something went wrong: ${e instanceof Error ? e.message : String(e)}`]);
+      this.refresh();
+    }
   }
 
   async travelTo(to: PlaceId): Promise<void> {
@@ -123,11 +157,8 @@ export class App {
     if (to === from) { this.showLocation(to); return; }
     const path = findPath(TOWN, from, to);
     const speed = speedOf(this.state.player);
-    const hoursBefore = this.state.player.hoursLeft;
     if (!this.dispatch({ type: 'travel', to })) {
-      // No hours were spent and the location is unchanged: the hours check failed.
-      const last = this.log[this.log.length - 1] ?? '';
-      if (last.startsWith(NOT_ENOUGH_HOURS) && this.state.player.hoursLeft === hoursBefore) this.promptEndWeek();
+      if (this.lastError?.startsWith(NOT_ENOUGH_HOURS)) this.promptEndWeek();
       return;
     }
     this.busy = true;
@@ -150,12 +181,63 @@ export class App {
     ));
   }
 
-  /** Stub until Task 11. */
-  endWeek(): void {}
+  endWeek(): void {
+    if (this.busy || !this.state) return;
+    this.busy = true;
+    let report: WeekReport;
+    try {
+      const res = runEndWeek(this.state);
+      this.state = res.state;
+      report = res.report;
+      this.persist();
+    } finally {
+      this.busy = false;
+    }
+    this.mount(renderWeekSummary(report, this.state, () => this.afterSummary()));
+  }
 
-  /** Stub until Task 11. */
+  private afterSummary(): void {
+    if (this.state && (this.state.phase === 'won' || this.state.phase === 'lost')) this.showEnd();
+    else this.showTown();
+  }
+
+  private showEnd(): void {
+    if (!this.state) return;
+    this.mount(renderEndScreen(this.state, {
+      retire: () => this.retire(),
+      keepLiving: () => this.keepLiving(),
+      newGame: () => this.showNewGame(),
+    }));
+  }
+
+  retire(): void {
+    if (!this.state) return;
+    this.mount(renderRetirement(this.state, () => {
+      clearSave(this.store);
+      this.state = null;
+      this.showTitle();
+    }));
+  }
+
+  keepLiving(): void {
+    if (!this.state) return;
+    this.state = { ...this.state, phase: 'sandbox', rival: null };
+    this.persist();
+    this.showTown();
+  }
+
   showLocation(p: PlaceId): void {
     this.say([`You arrive at ${PLACES[p].name}`]);
-    this.refresh();
+    this.renderLocationScreen(p);
+  }
+
+  private renderLocationScreen(p: PlaceId): void {
+    const s = this.state;
+    if (!s) return;
+    this.mount(h('div', { class: 'screen location' },
+      renderHud(s),
+      renderLocation(s, p, { action: (a) => { this.dispatch(a); }, leave: () => this.showTown() }),
+      h('div', { class: 'message-log' }, ...this.log.map((l) => h('div', {}, l))),
+    ), p);
   }
 }
