@@ -1,0 +1,44 @@
+// @vitest-environment happy-dom
+import { describe, it, expect } from 'vitest';
+import { renderHud, renderGoalsPanel } from './hud';
+import { newTestGame, setPlayer } from '../engine/testkit';
+import { B } from '../content/balance';
+
+describe('HUD', () => {
+  it('shows week, hours bar, formatted cash and rent countdown', () => {
+    const s = setPlayer(newTestGame(), { cash: 1240, hoursLeft: 37, rentDueWeek: 3 });
+    const el = renderHud({ ...s, week: 1 });
+    expect(el.textContent).toContain('WEEK 1');
+    expect(el.textContent).toContain(`37h/${B.WEEK_HOURS}`);
+    expect(el.textContent).toContain('$1,240');
+    expect(el.textContent).toContain('Rent due in 2 wk');
+  });
+  it('shows Rent OVERDUE once a payment was missed', () => {
+    const s = setPlayer(newTestGame(), { rentMissed: 1, rentDueWeek: 2 });
+    expect(renderHud({ ...s, week: 2 }).textContent).toContain('Rent OVERDUE');
+  });
+  it('shows HUNGRY only when hungry', () => {
+    expect(renderHud(setPlayer(newTestGame(), { hungry: false })).textContent).not.toContain('HUNGRY');
+    expect(renderHud(setPlayer(newTestGame(), { hungry: true })).textContent).toContain('HUNGRY');
+  });
+  it('shows SANDBOX only in sandbox phase', () => {
+    const s = newTestGame();
+    expect(renderHud(s).textContent).not.toContain('SANDBOX');
+    expect(renderHud({ ...s, phase: 'sandbox' }).textContent).toContain('SANDBOX');
+  });
+});
+
+describe('goals panel', () => {
+  it('has four goal rows and the End Week and Status buttons', () => {
+    const el = renderGoalsPanel(newTestGame());
+    expect(el.querySelectorAll('[data-goal]').length).toBe(4);
+    expect(el.querySelector('[data-action=end-week]')).not.toBeNull();
+    expect(el.querySelector('[data-action=status]')).not.toBeNull();
+  });
+  it('hides goal bars in sandbox but keeps the buttons', () => {
+    const el = renderGoalsPanel({ ...newTestGame(), phase: 'sandbox' });
+    expect(el.querySelectorAll('[data-goal]').length).toBe(0);
+    expect(el.querySelector('[data-action=end-week]')).not.toBeNull();
+    expect(el.querySelector('[data-action=status]')).not.toBeNull();
+  });
+});

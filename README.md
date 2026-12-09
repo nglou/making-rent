@@ -8,7 +8,7 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 ## Status
 
-🚧 **In development: 9 of 20 tasks done. Not playable yet.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
+🚧 **In development: 10 of 20 tasks done. Not playable yet.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
 
 | # | Task | Status |
 |---|---|---|
@@ -21,8 +21,8 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 7 | Jobs and food | ✅ Done |
 | 8 | Goals and end of week | ✅ Done |
 | 9 | Saving, UI shell, title and new-game screens | ✅ Done |
-| 10 | Town screen, HUD, status screen, click-to-walk | ⏭ Next |
-| 11 | Location screens, End Week, win screen: **🎮 first playable** | ⬜ |
+| 10 | Town screen, HUD, status screen, click-to-walk | ✅ Done |
+| 11 | Location screens, End Week, win screen: **🎮 first playable** | ⏭ Next |
 | 12 | College and education | ⬜ |
 | 13 | Shops, possessions, vehicles and pawn | ⬜ |
 | 14 | Apartments and relaxing | ⬜ |
@@ -35,9 +35,9 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 **What you can try today:**
 - `npm run dev` and open `/art.html` to see the town map, characters, building icons and palette, with the player and rival walking around town.
-- `npm test` runs 123 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, goals, end of week), saving, and the title and new-game screens.
+- `npm test` runs 136 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, goals, end of week), saving, and the title, new-game, town, HUD and status screens.
 
-The game page (`/`) shows the title and new-game screens and saves your game, then a placeholder where the town will go (Task 10).
+The game page (`/`) shows the title and new-game screens and saves your game, then the town: click a building to walk there (hours drop, the game saves), with the HUD, goal bars and a Status screen. Buildings have no inside screens yet (Task 11).
 
 ## Running it
 

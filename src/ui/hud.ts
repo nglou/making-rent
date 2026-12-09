@@ -1,0 +1,51 @@
+import type { GameState } from '../engine/types';
+import { goalProgress } from '../engine/goals';
+import { B } from '../content/balance';
+import { h } from './dom';
+
+export function money(n: number): string {
+  return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US')}`;
+}
+
+function rentText(s: GameState): string {
+  const a = s.player;
+  if (a.rentMissed > 0) return 'Rent OVERDUE';
+  const n = a.rentDueWeek - s.week;
+  return n <= 0 ? 'Rent due this week' : `Rent due in ${n} wk`;
+}
+
+export function renderHud(s: GameState): HTMLElement {
+  const a = s.player;
+  const pct = Math.max(0, Math.min(100, (a.hoursLeft / B.WEEK_HOURS) * 100));
+  return h('div', { class: 'hud' },
+    h('span', { class: 'hud-week' }, `WEEK ${s.week}`),
+    h('span', { class: 'hud-hours' },
+      h('span', { class: 'bar' }, h('span', { class: 'bar-fill', style: `width:${pct}%` })),
+      ` ${a.hoursLeft}h/${B.WEEK_HOURS}`),
+    h('span', { class: 'hud-cash' }, money(a.cash)),
+    h('span', { class: `hud-rent${a.rentMissed > 0 ? ' warn' : ''}` }, rentText(s)),
+    a.hungry && h('span', { class: 'tag warn' }, 'HUNGRY'),
+    s.phase === 'sandbox' && h('span', { class: 'tag' }, 'SANDBOX'),
+  );
+}
+
+const GOAL_LABELS = [
+  ['wealth', 'Wealth'], ['happiness', 'Happiness'], ['education', 'Education'], ['career', 'Career'],
+] as const;
+
+export interface PanelHandlers { onEndWeek(): void; onStatus(): void }
+
+export function renderGoalsPanel(s: GameState, on: PanelHandlers = { onEndWeek() {}, onStatus() {} }): HTMLElement {
+  const prog = goalProgress(s.player, s.settings.goals);
+  return h('div', { class: 'goals-panel' },
+    ...(s.phase === 'sandbox' ? [] : GOAL_LABELS.map(([k, label]) =>
+      h('div', { class: 'goal-row', 'data-goal': k },
+        h('span', { class: 'goal-label' }, label),
+        h('span', { class: 'bar' }, h('span', { class: 'bar-fill', style: `width:${Math.round(prog[k] * 100)}%` })),
+      ))),
+    h('div', { class: 'panel-buttons' },
+      h('button', { class: 'btn', 'data-action': 'end-week', onclick: () => on.onEndWeek() }, 'End Week'),
+      h('button', { class: 'btn', 'data-action': 'status', onclick: () => on.onStatus() }, 'Status'),
+    ),
+  );
+}

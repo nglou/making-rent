@@ -31,3 +31,26 @@ input[type=text], input[type=number] {
   font: inherit; background: var(--c-W, #f8f8f8); color: var(--c-K, #1b1626);
   border: 3px solid var(--c-D, #5a5f73); padding: 2px 6px; width: 8em;
 }
+
+/* Town screen */
+.town { text-align: left; position: relative; }
+.hud { display: flex; gap: 24px; align-items: center; padding: 4px 0 8px; }
+.hud-cash { color: var(--c-Y, #fbe033); }
+.warn { color: var(--c-O, #f08a24); }
+.tag { border: 2px solid var(--c-Y, #fbe033); padding: 0 8px; }
+.tag.warn { border-color: var(--c-O, #f08a24); }
+.bar { display: inline-block; width: 160px; height: 14px; border: 2px solid var(--c-D, #5a5f73); vertical-align: middle; }
+.bar-fill { display: block; height: 100%; background: var(--c-Y, #fbe033); }
+.town-main { display: flex; gap: 16px; align-items: flex-start; }
+.map-wrap { flex: 1; }
+.map-wrap canvas { display: block; cursor: pointer; }
+.panel-slot { width: 260px; }
+.goal-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.goal-row .bar { width: 120px; }
+.panel-buttons { display: flex; gap: 8px; margin-top: 12px; }
+.message-log { margin-top: 8px; min-height: 5.5em; color: var(--c-L, #b8bcc8); }
+.modal { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; }
+.modal-box { background: var(--c-K, #1b1626); border: 3px solid var(--c-W, #f8f8f8); padding: 16px 24px; }
+.prompt .btn { margin: 0 6px; }
+.status-row { display: flex; gap: 16px; justify-content: space-between; text-align: left; }
+.status-label { color: var(--c-Y, #fbe033); }
