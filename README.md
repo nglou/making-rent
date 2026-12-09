@@ -35,7 +35,7 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 **What you can try today:**
 - `npm run dev` and open `/art.html` to see the town map, characters, building icons and palette, with the player and rival walking around town.
-- `npm test` runs 45 unit tests covering the data, pathfinding and rendering.
+- `npm test` runs 80 unit tests covering the data, pathfinding, rendering and the game engine (travel, jobs, food).
 
 The game page (`/`) only shows the title so far.
 
