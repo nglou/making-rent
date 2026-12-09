@@ -1,5 +1,6 @@
 import '@fontsource/vt323/latin-400.css';
 import './ui/theme.css';
+import { App } from './ui/app';
+import { browserStore } from './save/storage';
 
-const app = document.getElementById('app');
-if (app) app.textContent = 'Making Rent';
+new App(document.getElementById('app')!, browserStore()).start();

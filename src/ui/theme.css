@@ -1,7 +1,33 @@
+/* Palette vars (--c-K, --c-W, ...) are set from src/render/palette.ts by App.start(). Fallbacks below. */
+:root {
+  --bg: var(--c-K, #1b1626);
+  --fg: var(--c-W, #f8f8f8);
+}
 html, body {
   margin: 0;
-  background: #10101c;
-  color: #e8e8f0;
+  background: var(--bg);
+  color: var(--fg);
   font-family: 'VT323', monospace;
   font-size: 24px;
+}
+#app { min-width: 960px; margin: 0 auto; max-width: 1100px; padding: 16px; box-sizing: border-box; }
+canvas { image-rendering: pixelated; }
+.screen { text-align: center; }
+h1 { font-size: 72px; margin: 40px 0 0; color: var(--c-Y, #fbe033); text-shadow: 4px 4px 0 var(--c-b, #1a3a8f); }
+.tagline { color: var(--c-L, #b8bcc8); }
+.notice { border: 3px solid var(--c-O, #f08a24); color: var(--c-O, #f08a24); display: inline-block; padding: 4px 12px; margin: 8px; }
+.menu { display: flex; gap: 12px; justify-content: center; margin: 24px 0; }
+.btn {
+  font: inherit; color: var(--c-K, #1b1626); background: var(--c-L, #b8bcc8); cursor: pointer;
+  border: 3px solid; border-color: var(--c-W, #f8f8f8) var(--c-D, #5a5f73) var(--c-D, #5a5f73) var(--c-W, #f8f8f8);
+  padding: 4px 18px;
+}
+.btn:active { border-color: var(--c-D, #5a5f73) var(--c-W, #f8f8f8) var(--c-W, #f8f8f8) var(--c-D, #5a5f73); }
+.btn.selected { background: var(--c-Y, #fbe033); }
+.btn:disabled { color: var(--c-D, #5a5f73); background: var(--c-L, #b8bcc8); opacity: 0.6; cursor: default; }
+.new-game .field, .new-game .presets, .new-game .difficulty { display: flex; gap: 12px; justify-content: center; align-items: center; margin: 12px 0; }
+.new-game .goals { display: grid; grid-template-columns: repeat(2, auto); gap: 4px 24px; justify-content: center; }
+input[type=text], input[type=number] {
+  font: inherit; background: var(--c-W, #f8f8f8); color: var(--c-K, #1b1626);
+  border: 3px solid var(--c-D, #5a5f73); padding: 2px 6px; width: 8em;
 }

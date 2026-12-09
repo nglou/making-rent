@@ -8,7 +8,7 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 ## Status
 
-🚧 **In development: 8 of 20 tasks done. Not playable yet.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
+🚧 **In development: 9 of 20 tasks done. Not playable yet.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
 
 | # | Task | Status |
 |---|---|---|
@@ -20,8 +20,8 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 6 | Actor helpers, new game, action dispatcher, travel | ✅ Done |
 | 7 | Jobs and food | ✅ Done |
 | 8 | Goals and end of week | ✅ Done |
-| 9 | Saving, UI shell, title and new-game screens | ⏭ Next |
-| 10 | Town screen, HUD, status screen, click-to-walk | ⬜ |
+| 9 | Saving, UI shell, title and new-game screens | ✅ Done |
+| 10 | Town screen, HUD, status screen, click-to-walk | ⏭ Next |
 | 11 | Location screens, End Week, win screen: **🎮 first playable** | ⬜ |
 | 12 | College and education | ⬜ |
 | 13 | Shops, possessions, vehicles and pawn | ⬜ |
@@ -35,9 +35,9 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 **What you can try today:**
 - `npm run dev` and open `/art.html` to see the town map, characters, building icons and palette, with the player and rival walking around town.
-- `npm test` runs 104 unit tests covering the data, pathfinding, rendering and the game engine (travel, jobs, food, goals, end of week).
+- `npm test` runs 123 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, goals, end of week), saving, and the title and new-game screens.
 
-The game page (`/`) only shows the title so far.
+The game page (`/`) shows the title and new-game screens and saves your game, then a placeholder where the town will go (Task 10).
 
 ## Running it
 
