@@ -8,7 +8,7 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 ## Status
 
-🚧 **In development: 5 of 20 tasks done. Not playable yet.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
+🚧 **In development: 7 of 20 tasks done. Not playable yet.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
 
 | # | Task | Status |
 |---|---|---|
@@ -17,9 +17,9 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 3 | Game content data (places, courses, jobs, apartments, items, properties) | ✅ Done |
 | 4 | Town map and pathfinding | ✅ Done |
 | 5 | Pixel art, town renderer and art preview page | ✅ Done (art approved) |
-| 6 | Actor helpers, new game, action dispatcher, travel | ⏭ Next |
-| 7 | Jobs and food | ⬜ |
-| 8 | Goals and end of week | ⬜ |
+| 6 | Actor helpers, new game, action dispatcher, travel | ✅ Done |
+| 7 | Jobs and food | ✅ Done |
+| 8 | Goals and end of week | ⏭ Next |
 | 9 | Saving, UI shell, title and new-game screens | ⬜ |
 | 10 | Town screen, HUD, status screen, click-to-walk | ⬜ |
 | 11 | Location screens, End Week, win screen: **🎮 first playable** | ⬜ |

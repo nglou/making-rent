@@ -10,6 +10,8 @@ export type { Handler } from './registry';
 
 // Handler modules register themselves on import. Later tasks add their imports here.
 import './travel';
+import './career';
+import './food';
 
 export function ok(messages: string[]): string[] {
   return messages;
