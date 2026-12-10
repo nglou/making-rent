@@ -18,10 +18,10 @@ const tiles: string[] = [
   '.....#.....#.....#......',
   '.....#.....#.....#......',
   '.....#.....#.....#......',
-  '########################',
-  '~....#T....#T....#....T.',
-  '~...T#.....#.....#......',
-  '~#######################',
+  '~~######################',
+  '~~...#T....#T....#....T.',
+  '~~...#.....#.....#......',
+  '~~######################',
 ];
 
 function b(place: PlaceId, x: number, y: number, w: number, h: number, door: Point): Building {
@@ -50,8 +50,8 @@ export const TOWN: TownMap = {
     b('computers', 7, 9, 3, 3, { x: 8, y: 11 }),
     b('apt_flat', 13, 9, 3, 3, { x: 14, y: 11 }),
     b('furniture', 19, 9, 3, 3, { x: 20, y: 11 }),
-    // south band (road y=15); Dockside sits at the far corner beside the water
-    b('apt_room', 1, 13, 3, 2, { x: 2, y: 14 }),
+    // south band (road y=15); Dockside sits at the far corner beside the 2-tile-wide water
+    b('apt_room', 2, 13, 3, 2, { x: 3, y: 14 }),
     b('apt_studio', 7, 13, 3, 2, { x: 8, y: 14 }),
     b('wheels', 13, 13, 3, 2, { x: 14, y: 14 }),
     b('rentals', 19, 13, 3, 2, { x: 20, y: 14 }),

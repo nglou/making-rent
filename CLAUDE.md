@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Spec (binding authority): `docs/superpowers/specs/2026-12-08-90s-life-sim-design.md`
 - Implementation plan (20 tasks): `docs/superpowers/plans/2026-12-08-making-rent-v1.md`
 
-The game is built task by task from that plan. Tasks 1–9 are done: scaffold, types/RNG, content, map, art, the engine core (new game, action dispatcher, travel), jobs/food, goals and end of week, and saves plus the title and new-game screens. README.md has the live status table. Read a task's section of the plan before working on it.
+The game is built task by task from that plan. Tasks 1–11 are done: scaffold, types/RNG, content, map, art, the engine core (new game, action dispatcher, travel), jobs/food, goals and end of week, saves, the title/new-game/town/status screens, location screens, End Week and the end screens. That is the first playable build, which the user approved on 2026-12-09. README.md has the live status table. Read a task's section of the plan before working on it.
 
 ## Commands
 

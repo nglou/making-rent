@@ -42,7 +42,7 @@ Between Tasks 12–18 there's no forced stop, but after each task the controller
 - `cash` is never negative. Charges that can exceed cash go through `charge()` (cash → savings → loan).
 - `hoursLeft` is never negative.
 - Saves go to `localStorage` key `"making-rent/save"`, with `SAVE_VERSION = 1`.
-- **Rent is collected automatically** at week end from cash, then savings (plan-level call, refining the spec's "pay rent early" at Sunrise Rentals; it removes a chore, per the spec's anti-goal). Sunrise Rentals is for moving only.
+- **Rent is collected automatically** at week end from cash, then savings, so paying is never a chore. **Sunrise Rentals also offers "Pay rent early"** (user ruling 2026-12-10, spec S103): it pays one rent period from cash and pushes `rentDueWeek` forward by `B.RENT_PERIOD_WEEKS`. Built in Task 14 alongside moving.
 - The working title is **"Making Rent"**. The default rival name is **"Chip Malone"**.
 
 ## Review Focus
