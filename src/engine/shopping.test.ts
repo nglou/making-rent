@@ -36,12 +36,21 @@ describe('buyItem', () => {
     expect(s.player.cash).toBe(s0.player.cash - Math.round(ITEMS.tv.price * 0.75));
   });
 
-  it('rejects when cash is short and leaves cash unchanged', () => {
-    const s0 = at('computers', { cash: ITEMS.tv.price - 1 });
+  it('rejects for lack of cash and returns no state', () => {
+    const base = at('computers');
+    const price = itemPrice(base, 'tv');
+    const s0 = setPlayer(base, { cash: price - 1 });
     const r = applyAction(s0, 'player', { type: 'buyItem', item: 'tv' });
     expect(r.ok).toBe(false);
-    expect(s0.player.cash).toBe(ITEMS.tv.price - 1);
-    expect(s0.player.items.some((i) => i.itemId === 'tv')).toBe(false);
+    expect('state' in r).toBe(false);
+    expect(fail(s0, { type: 'buyItem', item: 'tv' })).toMatch(/cash/i);
+  });
+
+  it('succeeds at exactly the price, leaving cash at 0', () => {
+    const base = at('computers');
+    const s = act(setPlayer(base, { cash: itemPrice(base, 'tv') }), { type: 'buyItem', item: 'tv' });
+    expect(s.player.cash).toBe(0);
+    expect(ownsItem(s.player, 'tv')).toBe(true);
   });
 
   it('rejects at the wrong shop', () => {
