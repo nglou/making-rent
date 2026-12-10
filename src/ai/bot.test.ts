@@ -8,6 +8,7 @@ import { Rng } from '../engine/rng';
 import { GOAL_PRESETS } from '../content/presets';
 import { B } from '../content/balance';
 import { addItem, getActor } from '../engine/actor';
+import { ITEMS } from '../content/items';
 import { PROPERTIES } from '../content/properties';
 
 const STYLES: Record<string, BotStyle> = {
@@ -131,6 +132,20 @@ describe('earmarked cash and job-required items', () => {
     expect(t.indexOf('withdraw')).toBeLessThan(buy);
     for (const bad of ['enroll', 'moveApartment', 'buyItem', 'deposit']) expect(t.slice(0, buy)).not.toContain(bad);
     expect(r.state.player.properties.length).toBe(1);
+  });
+
+  it('buys the clothes that unblock a job when merely affordable, then applies', () => {
+    const price = ITEMS.casual_clothes.price;
+    for (const [cash, savings] of [[price, 0], [0, price + 10]]) {
+      const s = fresh();
+      Object.assign(s.player, { botTrack: 'business', job: null, items: [], cash, savings, ateThisWeek: true });
+      const r = runBotWeek(s, 'player', PROXY_STYLE);
+      const t = types(r.steps);
+      expect(r.illegal).toBe(0);
+      expect(t).toContain('buyItem');
+      expect(t.indexOf('buyItem')).toBeLessThan(t.indexOf('applyJob'));
+      if (savings > 0) expect(t.indexOf('withdraw')).toBeLessThan(t.indexOf('buyItem'));
+    }
   });
 
   it('does not ping-pong withdraw/deposit when the shop is out of reach', () => {

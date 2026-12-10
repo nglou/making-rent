@@ -94,17 +94,17 @@ function jobRule(s: GameState, a: ActorState): Action | null {
     if (clothes) needs.push(clothes.id);
   }
   for (const id of needs) {
-    const act = acquire(s, a, id);
+    const act = acquire(s, a, id, 0);
     if (act) return act;
   }
   return null;
 }
 
-/** Buy `id` at its shop; with short cash, first withdraw the shortfall if savings cover price + 300. */
-function acquire(s: GameState, a: ActorState, id: ItemId): Action | null {
+/** Buy `id` at its shop; with short cash, first withdraw the shortfall if funds cover price + cushion (0 for job-unblocking buys). */
+function acquire(s: GameState, a: ActorState, id: ItemId, cushion: number): Action | null {
   const price = itemPrice(s, id);
   if (ITEMS[id].usesSlot && slotsUsed(a) >= APARTMENTS[a.apartment].maxItems) return null;
-  return fund(a, ITEMS[id].shop, 0, price + 300, price, { type: 'buyItem', item: id });
+  return fund(a, ITEMS[id].shop, 0, price + cushion, price, { type: 'buyItem', item: id });
 }
 
 function educationRule(a: ActorState, ctx: { steps: BotStep[] }, pending: boolean): Action | null {
@@ -136,7 +136,7 @@ function possessionRule(s: GameState, a: ActorState, style: BotStyle): Action | 
   const id = style.useSales && POSSESSION_PRIORITY.includes(sale) && wanted(sale)
     ? sale
     : POSSESSION_PRIORITY.find(wanted);
-  return id ? acquire(s, a, id) : null;
+  return id ? acquire(s, a, id, 300) : null;
 }
 
 function nextProperty(a: ActorState): PropertyId | null {
