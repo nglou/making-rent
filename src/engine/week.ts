@@ -4,6 +4,7 @@ import { charge, homePlace, ownsItem } from './actor';
 import { meetsGoals } from './goals';
 import { rollPawnStock, rollSale } from './state';
 import { B } from '../content/balance';
+import { PROPERTIES } from '../content/properties';
 import { APARTMENTS } from '../content/apartments';
 import { ITEMS } from '../content/items';
 
@@ -78,8 +79,19 @@ export const stepRent: Step = (s, a, _rng, msgs) => {
   a.rentMissed = 0;
 };
 
-/** 4. Property income: Task 15 fills this in. */
-export const stepPropertyIncome: Step = () => {};
+/** 4. Property income: rent (unless vacant) minus upkeep. */
+export const stepPropertyIncome: Step = (_s, a, _rng, msgs) => {
+  for (const id of a.properties) {
+    const p = PROPERTIES[id];
+    if (a.vacantThisWeek.includes(id)) {
+      msgs.push(`${p.name} was vacant: no rent`);
+    } else {
+      a.cash += p.weeklyRent;
+      msgs.push(`${p.name} rent: $${p.weeklyRent}`);
+    }
+    charge(a, p.upkeep);
+  }
+};
 
 /** 5. Vehicle upkeep: owned items with a weekly upkeep cost. */
 export const stepVehicleUpkeep: Step = (_s, a, _rng, msgs) => {
@@ -92,8 +104,15 @@ export const stepVehicleUpkeep: Step = (_s, a, _rng, msgs) => {
   }
 };
 
-/** 6. Savings and loan interest: Task 15 fills this in. */
-export const stepInterest: Step = () => {};
+/** 6. Savings and loan interest. */
+export const stepInterest: Step = (_s, a, _rng, msgs) => {
+  const earned = Math.round(a.savings * B.SAVINGS_RATE_WEEKLY);
+  const owed = Math.round(a.loan * B.LOAN_RATE_WEEKLY);
+  a.savings += earned;
+  a.loan += owed;
+  if (earned > 0) msgs.push(`Savings interest: $${earned}`);
+  if (owed > 0) msgs.push(`Loan interest: $${owed}`);
+};
 
 /** 7. Clothing wears down and is removed at 0. */
 export const stepWear: Step = (_s, a, _rng, msgs) => {
@@ -117,7 +136,8 @@ export const stepHappiness: Step = (_s, a) => {
     APARTMENTS[a.apartment].weeklyHappiness +
     Math.min(comfort, B.COMFORT_CAP) -
     (a.workedThisWeek > B.OVERWORK_HOURS ? B.OVERWORK_PENALTY : 0) -
-    (a.hungry ? B.HUNGRY_HAPPINESS_PENALTY : 0) +
+    (a.hungry ? B.HUNGRY_HAPPINESS_PENALTY : 0) -
+    (a.loan > 0 ? B.LOAN_HAPPINESS_PENALTY : 0) +
     (a.location === homePlace(a) ? B.END_AT_HOME_BONUS : 0);
   a.happiness = clamp(Math.round(a.happiness + delta), 0, 100);
 };

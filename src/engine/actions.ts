@@ -16,6 +16,8 @@ import './education';
 import './shopping';
 import './housing';
 import './relax';
+import './bank';
+import './realestate';
 
 export function applyAction(state: GameState, actorId: ActorId, action: Action): ActionResult {
   if (state.phase === 'won' || state.phase === 'lost') {

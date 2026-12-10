@@ -58,9 +58,14 @@ describe('location screen', () => {
   });
 
   it('a place with no menu, panel or jobs is closed for renovation', () => {
-    const closed = (Object.keys(PLACES) as PlaceId[]).find((p) =>
-      !MENU_BUILDERS[p] && !INFO_PANELS[p] && !Object.values(JOBS).some((j) => j.place === p))!;
-    const el = renderLocation(state({ location: closed }), closed, on());
+    // Every place now has a menu, so blank one out temporarily to exercise the closed branch.
+    const closed: PlaceId = 'realty';
+    const menu = MENU_BUILDERS[closed];
+    const panel = INFO_PANELS[closed];
+    delete MENU_BUILDERS[closed];
+    delete INFO_PANELS[closed];
+    let el: HTMLElement;
+    try { el = renderLocation(state({ location: closed }), closed, on()); } finally { MENU_BUILDERS[closed] = menu; INFO_PANELS[closed] = panel; }
     expect(el.textContent).toContain('Closed for renovation');
   });
 
@@ -82,5 +87,24 @@ describe('location screen', () => {
     const el = renderLocation(
       state({ location: 'college', enrolled: 'ged', sessionsDone: 1 }), 'college', on());
     expect(el.querySelector('[data-course=ged]')!.textContent).toContain(`enrolled 1/${COURSES.ged.sessions}`);
+  });
+});
+
+describe('bank and realty panels', () => {
+  it('bank panel shows cash, savings, loan and limit', () => {
+    const el = renderLocation(state({ location: 'bank', cash: 123, savings: 456, loan: 78 }), 'bank', on());
+    const t = el.querySelector('.info-panel.bank')!.textContent!;
+    for (const n of [123, 456, 78, B.LOAN_MAX_NO_JOB]) expect(t).toContain(money(n));
+  });
+
+  it('realty is locked below the net-worth threshold, formatted from B', () => {
+    const el = renderLocation(state({ location: 'realty', cash: 100, items: [] }), 'realty', on());
+    expect(el.querySelector('.info-panel.realty')!.textContent).toContain(money(B.REAL_ESTATE_UNLOCK_NET_WORTH));
+    expect(el.querySelector('[data-property]')).toBeNull();
+  });
+
+  it('realty lists properties once unlocked', () => {
+    const el = renderLocation(state({ location: 'realty', cash: B.REAL_ESTATE_UNLOCK_NET_WORTH, items: [] }), 'realty', on());
+    expect(el.querySelectorAll('[data-property]').length).toBeGreaterThan(0);
   });
 });

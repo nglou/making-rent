@@ -1,4 +1,4 @@
-import type { Action, ActorId, ActorState, GameState, PlaceId, RelaxKind } from './types';
+import type { Action, MoneyActionType, ActorId, ActorState, GameState, PlaceId, RelaxKind } from './types';
 import { applyAction } from './actions';
 import { getActor, homePlace, ownsItem } from './actor';
 import { COURSES } from '../content/courses';
@@ -6,6 +6,7 @@ import { APARTMENTS } from '../content/apartments';
 import { jobEligibility } from './career';
 import { JOBS } from '../content/jobs';
 import { ITEMS } from '../content/items';
+import { PROPERTIES } from '../content/properties';
 
 export interface ActionOption {
   label: string;
@@ -51,6 +52,20 @@ export const MENU_BUILDERS: Partial<Record<PlaceId, (s: GameState, a: ActorState
       label: `Move to ${apt.name}`, action: { type: 'moveApartment', apartment: apt.id }, group: 'Move',
     })),
   ],
+  bank: (_s, a) => {
+    const m = (label: string, type: MoneyActionType, amount: number): MenuEntry =>
+      ({ label, action: { type, amount }, group: type === 'deposit' || type === 'withdraw' ? 'Savings' : 'Loans' });
+    return [
+      m('Deposit $100', 'deposit', 100), m('Deposit $500', 'deposit', 500), m('Deposit all', 'deposit', a.cash),
+      m('Withdraw $100', 'withdraw', 100), m('Withdraw $500', 'withdraw', 500), m('Withdraw all', 'withdraw', a.savings),
+      m('Borrow $100', 'borrow', 100), m('Borrow $500', 'borrow', 500),
+      m('Repay $100', 'repay', 100), m('Repay all', 'repay', Math.min(a.loan, a.cash)),
+    ];
+  },
+  realty: () => Object.values(PROPERTIES).flatMap((p): MenuEntry[] => [
+    { label: `Buy ${p.name}`, action: { type: 'buyProperty', property: p.id }, group: 'Buy' },
+    { label: `Sell ${p.name}`, action: { type: 'sellProperty', property: p.id }, group: 'Sell' },
+  ]),
   video: () => [relaxEntry('Rent a video', 'video')],
   diner: () => [{ label: 'Eat meal', action: { type: 'eatMeal' }, group: 'Food' }],
   furniture: () => shopMenu('furniture'),

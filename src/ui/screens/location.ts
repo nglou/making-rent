@@ -10,6 +10,9 @@ import { JOBS } from '../../content/jobs';
 import { PLACES } from '../../content/places';
 import { ITEMS } from '../../content/items';
 import { APARTMENTS } from '../../content/apartments';
+import { PROPERTIES } from '../../content/properties';
+import { loanLimit } from '../../engine/bank';
+import { realEstateUnlocked } from '../../engine/realestate';
 import { PALETTE } from '../../render/palette';
 import { SPRITES } from '../../render/sprites';
 import { rasterize } from '../../render/raster';
@@ -101,8 +104,30 @@ function pawnPanel(_s: GameState, a: ActorState): HTMLElement {
       `${ITEMS[i.itemId].name}: ${money(pawnValue(i.itemId))}`)));
 }
 
+function bankPanel(_s: GameState, a: ActorState): HTMLElement {
+  return h('div', { class: 'info-panel bank' },
+    line(`Cash: ${money(a.cash)}`),
+    line(`Savings: ${money(a.savings)}`),
+    line(`Loan: ${money(a.loan)}`),
+    line(`Loan limit: ${money(loanLimit(a))}`));
+}
+
+function realtyPanel(_s: GameState, a: ActorState): HTMLElement {
+  if (!realEstateUnlocked(a)) {
+    return h('div', { class: 'info-panel realty' },
+      line(`Opens to buyers with ${money(B.REAL_ESTATE_UNLOCK_NET_WORTH)} net worth`));
+  }
+  return h('div', { class: 'info-panel realty' },
+    ...Object.values(PROPERTIES).map((p) =>
+      h('div', { class: 'property-row', 'data-property': p.id },
+        `${p.name}: ${money(p.price)}, rent ${money(p.weeklyRent)}/wk, upkeep ${money(p.upkeep)}/wk`,
+        a.properties.includes(p.id) ? h('strong', {}, ' (owned)') : null)));
+}
+
 /** Later tasks add entries. A place with neither a menu nor a panel is closed. */
 export const INFO_PANELS: Partial<Record<PlaceId, (s: GameState, a: ActorState) => HTMLElement>> = {
+  bank: bankPanel,
+  realty: realtyPanel,
   college: collegePanel,
   employment: employmentPanel,
   furniture: shopPanel('furniture'),

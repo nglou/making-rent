@@ -5,6 +5,7 @@ import { addItem, homePlace, slotsUsed } from './actor';
 import { B } from '../content/balance';
 import { APARTMENTS } from '../content/apartments';
 import { ITEMS } from '../content/items';
+import { PROPERTIES } from '../content/properties';
 import type { ActorState, GameState, Goals } from './types';
 
 const player = (s: GameState): ActorState => s.player;
@@ -88,7 +89,7 @@ describe('stepRent', () => {
     const w1 = endWeek(s);
     const p1 = w1.state.player;
     expect(p1.rentMissed).toBe(1);
-    expect(p1.loan).toBe(B.LATE_FEE);
+    expect(p1.loan).toBe(B.LATE_FEE + Math.round(B.LATE_FEE * B.LOAN_RATE_WEEKLY)); // fee, then a week's interest
     expect(p1.rentDueWeek).toBe(s.week + 1);
     expect(p1.apartment).toBe('studio');
     expect(w1.report.player.some(m => /overdue/i.test(m))).toBe(true);
@@ -117,7 +118,7 @@ describe('stepRent', () => {
     const rent = APARTMENTS.room.rent;
     const s = fed({ cash: 0, savings: 0, apartment: 'room', rentDueWeek: 1, rentMissed: 1, loan: 0 });
     const p = endWeek(s).state.player;
-    expect(p.loan).toBe(rent);
+    expect(p.loan).toBe(rent + Math.round(rent * B.LOAN_RATE_WEEKLY)); // rent, then a week's interest
     expect(p.apartment).toBe('room');
     expect(p.rentMissed).toBe(0);
     expect(p.rentDueWeek).toBe(s.week + B.RENT_PERIOD_WEEKS);
@@ -255,5 +256,31 @@ describe('stepVehicleUpkeep', () => {
     const a = endWeek(base).state.player;
     const b = endWeek(withCar).state.player;
     expect(a.cash - b.cash).toBe(car.upkeep);
+  });
+});
+
+describe('stepPropertyIncome', () => {
+  const base = { rentDueWeek: 99, cash: 1000, savings: 0, loan: 0, location: 'diner' as const };
+  it('adds rent minus upkeep; vacancy skips rent but not upkeep', () => {
+    const d = PROPERTIES.duplex;
+    const none = endWeek(fed(base)).state.player;
+    const owned = endWeek(fed({ ...base, properties: ['duplex'] })).state.player;
+    expect(owned.cash).toBe(none.cash + d.weeklyRent - d.upkeep);
+    const vacant = endWeek(fed({ ...base, properties: ['duplex'], vacantThisWeek: ['duplex'] })).state.player;
+    expect(vacant.cash).toBe(none.cash - d.upkeep);
+  });
+});
+
+describe('stepInterest', () => {
+  const base = { rentDueWeek: 99, cash: 1000, location: 'diner' as const };
+  it('pays interest on savings and charges it on the loan', () => {
+    const p = endWeek(fed({ ...base, savings: 5000, loan: 2000 })).state.player;
+    expect(p.savings).toBe(5000 + Math.round(5000 * B.SAVINGS_RATE_WEEKLY));
+    expect(p.loan).toBe(2000 + Math.round(2000 * B.LOAN_RATE_WEEKLY));
+  });
+  it('having a loan lowers happiness by the penalty constant', () => {
+    const none = endWeek(fed({ ...base, happiness: 50, loan: 0 })).state.player;
+    const owing = endWeek(fed({ ...base, happiness: 50, loan: 100 })).state.player;
+    expect(owing.happiness).toBe(none.happiness - B.LOAN_HAPPINESS_PENALTY);
   });
 });
