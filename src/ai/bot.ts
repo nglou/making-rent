@@ -3,7 +3,7 @@ import type { Difficulty } from '../engine/types';
 import type { Point } from '../map/townMap';
 import { applyAction } from '../engine/actions';
 import { Rng } from '../engine/rng';
-import { careerRank, getActor, homePlace, ownsItem, slotsUsed, speedOf } from '../engine/actor';
+import { careerRank, dressLevel, getActor, homePlace, ownsItem, slotsUsed, speedOf } from '../engine/actor';
 import { jobEligibility } from '../engine/career';
 import { canEnroll } from '../engine/education';
 import { realEstateUnlocked } from '../engine/realestate';
@@ -65,16 +65,34 @@ function jobRule(s: GameState, a: ActorState): Action | null {
     const place = legsTo(a, pick.place) <= legsTo(a, 'employment') ? pick.place : 'employment';
     return at(a, place, B.APPLY_HOURS, apply);
   }
-  // The next rung of the track, blocked only by dress: buy the clothes.
+  // The next rung of the track, blocked only by dress and/or a needed item: get them.
   const next = jobs.filter(j => j.track === track && j.rank > rank).sort((x, y) => x.rank - y.rank)[0];
   if (!next || a.appliedThisWeek.includes(next.id)) return null;
-  const missing = jobEligibility(a, next.id, s.week).missing;
-  if (missing.length === 0 || !missing.every(m => m.startsWith('Needs dress level'))) return null;
-  const clothes = Object.values(ITEMS)
-    .filter(i => (i.dressLevel ?? 0) >= next.dress && !ownsItem(a, i.id))
-    .sort((x, y) => x.price - y.price)[0];
-  if (!clothes || itemPrice(s, clothes.id) > a.cash) return null;
-  return at(a, clothes.shop, 0, { type: 'buyItem', item: clothes.id });
+  const waived = a.headhunter !== null && a.headhunter.job === next.id && a.headhunter.expiresWeek >= s.week;
+  const skillsOk = next.courses.every(c => a.completedCourses.includes(c)) && (waived || a.experience[next.track] >= next.experience);
+  if (!skillsOk) return null;
+  const needs: ItemId[] = [];
+  if (next.needsItem && !ownsItem(a, next.needsItem)) needs.push(next.needsItem);
+  if (dressLevel(a) < next.dress) {
+    const clothes = Object.values(ITEMS)
+      .filter(i => (i.dressLevel ?? 0) >= next.dress && !ownsItem(a, i.id))
+      .sort((x, y) => x.price - y.price)[0];
+    if (clothes) needs.push(clothes.id);
+  }
+  for (const id of needs) {
+    const act = acquire(s, a, id);
+    if (act) return act;
+  }
+  return null;
+}
+
+/** Buy `id` at its shop; with short cash, first withdraw the shortfall if savings cover price + 300. */
+function acquire(s: GameState, a: ActorState, id: ItemId): Action | null {
+  const price = itemPrice(s, id);
+  if (ITEMS[id].usesSlot && slotsUsed(a) >= APARTMENTS[a.apartment].maxItems) return null;
+  if (a.cash >= price) return at(a, ITEMS[id].shop, 0, { type: 'buyItem', item: id });
+  if (a.cash + a.savings >= price + 300) return at(a, 'bank', 0, { type: 'withdraw', amount: price - a.cash });
+  return null;
 }
 
 function educationRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null {
@@ -164,12 +182,15 @@ export function planNextAction(s: GameState, actorId: ActorId, style: BotStyle, 
   if (a.hoursLeft <= B.WEEK_HOURS * (1 - style.efficiency)) return null;
   if (rng.chance(style.mistakeRate)) return null;
   if (!a.botTrack) return null;
+  // While a property purchase is pending its cash is earmarked: housing, possessions and the
+  // deposit sweep stand down so the bot goes straight to the realty.
+  const pending = nextProperty(a) !== null;
   return foodRule(a)
     ?? jobRule(s, a)
     ?? educationRule(a, ctx)
-    ?? housingRule(a)
-    ?? possessionRule(s, a, style)
-    ?? bankingRule(a)
+    ?? (pending ? null : housingRule(a))
+    ?? (pending ? null : possessionRule(s, a, style))
+    ?? (pending ? null : bankingRule(a))
     ?? realEstateRule(a)
     ?? happinessRule(s, a, style)
     ?? workRule(a);
