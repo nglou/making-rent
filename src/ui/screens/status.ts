@@ -20,6 +20,9 @@ export function renderStatus(s: GameState, onClose: () => void): HTMLElement {
   const items = a.items.map((i) =>
     ITEMS[i.itemId].name + (i.weeksLeft === null ? '' : ` (${i.weeksLeft} wk left)`));
   const list = (xs: string[]) => (xs.length ? xs.join(', ') : 'None');
+  const r = s.rival && s.phase !== 'sandbox' ? s.rival : null;
+  const rm = r ? measureGoals(r) : null;
+  const rjob = r?.job ? JOBS[r.job] : null;
   return h('div', { class: 'screen status' },
     h('h2', {}, `${a.name}'s status`),
     row('Wealth', `${money(m.wealth)} / ${money(g.wealth)}`),
@@ -34,6 +37,14 @@ export function renderStatus(s: GameState, onClose: () => void): HTMLElement {
     row('Cash', money(a.cash)),
     row('Savings', money(a.savings)),
     row('Loan', money(a.loan)),
+    r && rm && h('div', { class: 'status-rival' },
+      h('h3', {}, `${r.name}'s progress`),
+      row('Wealth', `${money(rm.wealth)} / ${money(g.wealth)}`),
+      row('Happiness', `${rm.happiness} / ${g.happiness}`),
+      row('Education', `${rm.education} / ${g.education}`),
+      row('Career', `${rm.career} / ${g.career}`),
+      row('Job', rjob ? rjob.name : 'No job'),
+    ),
     h('button', { class: 'btn', 'data-action': 'close', onclick: () => onClose() }, 'Close'),
   );
 }

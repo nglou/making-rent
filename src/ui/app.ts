@@ -5,6 +5,7 @@ import { PALETTE } from '../render/palette';
 import { applyAction } from '../engine/actions';
 import { endWeek as runEndWeek } from '../engine/week';
 import { NOT_ENOUGH_HOURS } from '../engine/travel';
+import { runRivalWeek, type BotStep } from '../ai/bot';
 import { speedOf } from '../engine/actor';
 import type { Action, PlaceId } from '../engine/types';
 import { findPath } from '../map/path';
@@ -25,6 +26,7 @@ import { renderHud } from './hud';
 import { MapView } from './mapView';
 
 const LOG_LINES = 5;
+const RIVAL_WALK_SPEEDUP = 4;
 
 export interface AppDeps {
   animateWalk(actor: ActorId, path: Point[], speed: number): Promise<void>;
@@ -90,7 +92,7 @@ export class App {
     const state = this.state;
     if (!state) return;
     const town = renderTown(state, this.log, {
-      onEndWeek: () => this.endWeek(),
+      onEndWeek: () => { void this.endWeek(); },
       onStatus: () => this.showStatus(),
       onPager: () => this.showPager(),
     });
@@ -198,24 +200,55 @@ export class App {
     if (!this.town) return;
     const close = this.town.modal(h('div', { class: 'prompt' },
       h('p', {}, 'Not enough hours to get there. End the week?'),
-      h('button', { class: 'btn', 'data-action': 'prompt-end-week', onclick: () => { close(); this.endWeek(); } }, 'End Week'),
+      h('button', { class: 'btn', 'data-action': 'prompt-end-week', onclick: () => { close(); void this.endWeek(); } }, 'End Week'),
       h('button', { class: 'btn', 'data-action': 'prompt-cancel', onclick: () => close() }, 'Cancel'),
     ));
   }
 
-  endWeek(): void {
+  /** The rival's turn, then the end of the week, as one busy-guarded operation. */
+  async endWeek(): Promise<void> {
     if (this.busy || !this.state) return;
     this.busy = true;
     let report: WeekReport;
     try {
-      const res = runEndWeek(this.state);
+      const rr = runRivalWeek(this.state);
+      const walks = rr.steps.filter((st) => st.path && st.path.length >= 2);
+      if (walks.length > 0) await this.playRival(this.state, walks);
+      const res = runEndWeek(rr.state);
       this.state = res.state;
       report = res.report;
+      const stepLines = rr.steps.flatMap((st) => st.messages);
+      report.rival = [...stepLines, ...report.rival].slice(-3);
       this.persist();
     } finally {
       this.busy = false;
     }
     this.mount(renderWeekSummary(report, this.state, () => this.afterSummary()));
+  }
+
+  /** Animate the rival's walks at 4x speed on the town map; the Skip button ends it at once. */
+  private async playRival(before: GameState, walks: BotStep[]): Promise<void> {
+    const rival = before.rival;
+    if (!rival) return;
+    const speed = speedOf(rival) * RIVAL_WALK_SPEEDUP;
+    let skipped = false;
+    let release = () => {};
+    const skipP = new Promise<void>((r) => { release = r; });
+    const btn = h('button', {
+      class: 'btn', 'data-action': 'skip-rival',
+      onclick: () => { skipped = true; this.mapView?.skip(); release(); },
+    }, "Skip rival's turn");
+    this.town?.el.append(btn);
+    const walk = this.deps.animateWalk ?? ((...args: Parameters<AppDeps['animateWalk']>) =>
+      this.mapView ? this.mapView.animateWalk(...args) : Promise.resolve());
+    try {
+      for (const st of walks) {
+        if (skipped) break;
+        await Promise.race([walk('rival', st.path!, speed), skipP]);
+      }
+    } finally {
+      btn.remove();
+    }
   }
 
   private afterSummary(): void {

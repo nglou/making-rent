@@ -8,6 +8,7 @@ import { createNewGame } from '../engine/state';
 import { ITEMS } from '../content/items';
 import { PLACES } from '../content/places';
 import { RIVAL_NAME } from '../content/characters';
+import { speedOf } from '../engine/actor';
 import type { GameState } from '../engine/types';
 
 const ZERO = { wealth: 0, happiness: 0, education: 0, career: 0 };
@@ -95,9 +96,9 @@ describe('end week flow', () => {
     expect(root.querySelector('[data-action=continue]')).toBeNull();
   });
 
-  it('a lost game names the rival and offers New game and Keep living anyway', () => {
+  it('a lost game names the rival and offers New game and Keep living anyway', async () => {
     const { app, root } = setup(lost());
-    app.endWeek();
+    await app.endWeek();
     click(root, 'close-summary');
     expect(root.textContent).toContain(`${RIVAL_NAME} got there first.`);
     expect(root.querySelector('[data-action=new-game]')).not.toBeNull();
@@ -130,5 +131,65 @@ describe('location flow', () => {
     expect(root.textContent).toContain('You ate a meal');
     expect(app.state!.player.hoursLeft).toBeLessThan(60);
     expect(root.querySelector('.location')).not.toBeNull();
+  });
+});
+
+describe('rival turn', () => {
+  const withRival = () => createNewGame({ playerName: 'T', goals: { ...ZERO, wealth: 1_000_000 }, difficulty: 'normal', seed: 7 });
+  function setupRival() {
+    const root = document.createElement('div');
+    const store = memoryStore();
+    const walks: { actor: string; speed: number; resolve: () => void }[] = [];
+    const app = new App(root, store, {
+      animateWalk: (actor, _p, speed) => new Promise<void>((resolve) => { walks.push({ actor, speed, resolve }); }),
+    });
+    app.state = withRival();
+    app.showTown();
+    return { app, root, store, walks };
+  }
+  const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+
+  it('plays the rival walk at 4x speed with a Skip button, then ends the week and saves the rival', async () => {
+    const { app, root, store, walks } = setupRival();
+    const before = structuredClone(app.state!.rival!);
+    const p = app.endWeek();
+    await tick();
+    expect(walks.length).toBe(1);
+    expect(walks[0].actor).toBe('rival');
+    expect(walks[0].speed).toBe(4 * speedOf(before));
+    expect(root.querySelector('[data-action=skip-rival]')).not.toBeNull();
+    expect(app.state!.week).toBe(1);
+    // Skip finishes at once and proceeds to the end of the week.
+    click(root, 'skip-rival');
+    await p;
+    expect(app.state!.week).toBe(2);
+    expect(app.busy).toBe(false);
+    expect(root.querySelector('[data-action=skip-rival]')).toBeNull();
+    expect(app.state!.rival).not.toEqual(before);
+    expect(saved(store)!.rival).toEqual(app.state!.rival);
+    expect(root.textContent).toContain(`${before.name}'s week:`);
+    expect(walks.length).toBe(1);
+  });
+
+  it('ignores End Week while the rival animation is pending', async () => {
+    const { app, root, walks } = setupRival();
+    const p = app.endWeek();
+    await tick();
+    app.endWeek();
+    await tick();
+    expect(walks.length).toBe(1);
+    expect(app.state!.week).toBe(1);
+    click(root, 'skip-rival');
+    await p;
+    expect(app.state!.week).toBe(2);
+    expect(walks.length).toBe(1);
+  });
+
+  it('without a rival End Week is immediate, with no Skip button', () => {
+    const { app, root } = setup();
+    app.endWeek();
+    expect(app.state!.week).toBe(2);
+    expect(root.querySelector('[data-action=skip-rival]')).toBeNull();
+    expect(root.textContent).not.toContain("'s week:");
   });
 });

@@ -43,7 +43,7 @@ export class MapView {
     return TOWN.buildings.find((b) => b.place === place)!.door;
   }
 
-  private paint(actor: { pos: Point; frame: 0 | 1 } | null): void {
+  private paint(moving: { actor: ActorId; pos: Point; frame: 0 | 1 } | null): void {
     const ctx = this.context();
     if (!ctx || !this.last) return;
     const scale = this.scale;
@@ -58,8 +58,20 @@ export class MapView {
     }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.layer, 0, 0);
-    const a = actor ?? { pos: this.doorOf(this.last.player.location), frame: 0 as const };
-    drawActor(ctx, 'player', a.pos, a.frame, scale);
+    const rest = (who: ActorId): { pos: Point; frame: 0 | 1 } | null => {
+      const st = who === 'player' ? this.last!.player : this.last!.rival;
+      return st ? { pos: this.doorOf(st.location), frame: 0 } : null;
+    };
+    const at = (who: ActorId) => (moving?.actor === who ? moving : rest(who));
+    const rival = at('rival');
+    const player = at('player');
+    if (rival) {
+      let pos = rival.pos;
+      // Same tile as the player: nudge the rival aside so both stay visible.
+      if (player && Math.abs(player.pos.x - pos.x) < 0.5 && Math.abs(player.pos.y - pos.y) < 0.5) pos = { x: pos.x + 0.4, y: pos.y };
+      drawActor(ctx, 'rival', pos, rival.frame, scale);
+    }
+    if (player) drawActor(ctx, 'player', player.pos, player.frame, scale);
   }
 
   draw(s: GameState): void {
@@ -78,7 +90,7 @@ export class MapView {
     this.paint(null);
   }
 
-  animateWalk(_actor: ActorId, path: Point[], speed: number): Promise<void> {
+  animateWalk(actor: ActorId, path: Point[], speed: number): Promise<void> {
     if (!this.context() || path.length < 2 || !this.last) return Promise.resolve();
     return new Promise<void>((resolve) => {
       const t0 = performance.now();
@@ -86,7 +98,7 @@ export class MapView {
       const frame = (now: number) => {
         if (!this.finish) return;
         const r = positionAt(path, now - t0, WALK_TILES_PER_SEC * speed);
-        this.paint({ pos: r.pos, frame: r.frame });
+        this.paint({ actor, pos: r.pos, frame: r.frame });
         if (r.done) this.finish();
         else requestAnimationFrame(frame);
       };

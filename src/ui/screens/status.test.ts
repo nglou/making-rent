@@ -27,3 +27,14 @@ describe('status screen', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('rival status', () => {
+  it('shows the rival summary, hidden when there is no rival or in sandbox', async () => {
+    const { createNewGame } = await import('../../engine/state');
+    const { GOAL_PRESETS } = await import('../../content/presets');
+    const s = createNewGame({ playerName: 'T', goals: GOAL_PRESETS.normal, difficulty: 'normal', seed: 1 });
+    expect(renderStatus(s, () => {}).textContent).toContain(`${s.rival!.name}'s progress`);
+    expect(renderStatus({ ...s, rival: null }, () => {}).textContent).not.toContain("'s progress");
+    expect(renderStatus({ ...s, phase: 'sandbox' }, () => {}).textContent).not.toContain("'s progress");
+  });
+});

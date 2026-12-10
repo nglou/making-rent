@@ -8,7 +8,7 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 ## Status
 
-🚧 **In development: 11 of 20 tasks done. First playable build: walk, eat, get a job, work, end weeks, pay rent.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
+🚧 **In development: 18 of 20 tasks done. First playable build: walk, eat, get a job, work, end weeks, pay rent.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
 
 | # | Task | Status |
 |---|---|---|
@@ -29,15 +29,15 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 15 | Bank and real estate | ✅ Done |
 | 16 | Random events, theft and the pager | ✅ Done |
 | 17 | Rival bot and headless simulation | ✅ Done |
-| 18 | The rival in the game | ⏭ Next |
-| 19 | Balance pass | ⬜ |
+| 18 | The rival in the game | ✅ Done |
+| 19 | Balance pass | ⏭ Next |
 | 20 | Final build, README, playthrough check | ⬜ |
 
 **What you can try today:**
 - `npm run dev` and open `/art.html` to see the town map, characters, building icons and palette, with the player and rival walking around town.
-- `npm test` runs 285 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, education, shops and pawn, vehicles, apartments and relaxing, bank and loans, real estate, random events and theft, the pager, goals, end of week, the rival bot and headless simulation), saving, and the title, new-game, town, HUD and status screens.
+- `npm test` runs 290 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, education, shops and pawn, vehicles, apartments and relaxing, bank and loans, real estate, random events and theft, the pager, goals, end of week, the rival bot and headless simulation), saving, and the title, new-game, town, HUD, status screens and the rival turn.
 
-The game page (`/`) is playable: start a game, click a building to walk there (hours drop, the game saves), eat at the diner, buy groceries, clothes and a microwave at the mart, shop for furniture, computers and wheels (a bicycle makes walks shorter; a car costs weekly upkeep), buy and sell at the pawn shop, move apartments or pay rent early at Sunrise Rentals, deposit, withdraw, borrow and repay at First Fidelity Bank (savings earn interest, loans cost it and dent happiness), buy properties for weekly rent once your net worth is high enough, relax at home (rest, TV, music) or rent a video for happiness (repeating the same pastime pays less), apply for jobs at Hire Ground Employment, work your shifts, enrol and attend classes at the college (or at home with a computer), then End Week to pay rent and see the week summary, which now includes random events (raises, layoffs, flu, windfalls, repair bills) and burglaries in unsafe apartments. Buy a pager at the computer shop for a Pager button on the HUD that lets you apply for any job from anywhere, and recruiters may offer a one-week shortcut up the career ladder. Missing rent risks eviction. Reload to continue, and reaching your goals (or the rival reaching theirs) brings the end screen with Retire or Keep living.
+The game page (`/`) is playable: start a game, click a building to walk there (hours drop, the game saves), eat at the diner, buy groceries, clothes and a microwave at the mart, shop for furniture, computers and wheels (a bicycle makes walks shorter; a car costs weekly upkeep), buy and sell at the pawn shop, move apartments or pay rent early at Sunrise Rentals, deposit, withdraw, borrow and repay at First Fidelity Bank (savings earn interest, loans cost it and dent happiness), buy properties for weekly rent once your net worth is high enough, relax at home (rest, TV, music) or rent a video for happiness (repeating the same pastime pays less), apply for jobs at Hire Ground Employment, work your shifts, enrol and attend classes at the college (or at home with a computer), then End Week to pay rent and see the week summary, which now includes random events (raises, layoffs, flu, windfalls, repair bills) and burglaries in unsafe apartments. Buy a pager at the computer shop for a Pager button on the HUD that lets you apply for any job from anywhere, and recruiters may offer a one-week shortcut up the career ladder. Missing rent risks eviction. Your rival now takes a turn each End Week: watch them walk the map (with a Skip button), see their goal bars beside yours, their progress on the Status screen, and their week in the summary. Reload to continue, and reaching your goals (or the rival reaching theirs) brings the end screen with Retire or Keep living.
 
 ## Running it
 

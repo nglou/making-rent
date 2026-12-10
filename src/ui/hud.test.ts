@@ -3,6 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { renderHud, renderGoalsPanel } from './hud';
 import { newTestGame, setPlayer } from '../engine/testkit';
 import { addItem } from '../engine/actor';
+import { createNewGame } from '../engine/state';
+import { GOAL_PRESETS } from '../content/presets';
 import { B } from '../content/balance';
 
 describe('HUD', () => {
@@ -54,5 +56,15 @@ describe('goals panel', () => {
     expect(el.querySelectorAll('[data-goal]').length).toBe(0);
     expect(el.querySelector('[data-action=end-week]')).not.toBeNull();
     expect(el.querySelector('[data-action=status]')).not.toBeNull();
+  });
+});
+
+describe('rival bars', () => {
+  it('shows a rival bar per goal beside the player, hidden with no rival or in sandbox', () => {
+    const s = createNewGame({ playerName: 'T', goals: GOAL_PRESETS.normal, difficulty: 'normal', seed: 1 });
+    const el = renderGoalsPanel(s);
+    expect(el.querySelectorAll('.rival-bar').length).toBe(4);
+    expect(renderGoalsPanel({ ...s, rival: null }).querySelector('.rival-bar')).toBeNull();
+    expect(renderGoalsPanel({ ...s, phase: 'sandbox' }).querySelector('.rival-bar')).toBeNull();
   });
 });

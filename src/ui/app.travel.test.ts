@@ -95,7 +95,7 @@ describe('app hardening', () => {
   it('End Week in the not-enough-hours prompt calls app.endWeek', async () => {
     const { app, root } = setup({ hoursLeft: 0 });
     let calls = 0;
-    app.endWeek = () => { calls++; };
+    app.endWeek = async () => { calls++; };
     await app.travelTo(target);
     (root.querySelector('[data-action=prompt-end-week]') as HTMLElement).click();
     expect(calls).toBe(1);
