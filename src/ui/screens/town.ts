@@ -2,7 +2,7 @@ import type { GameState } from '../../engine/types';
 import { h } from '../dom';
 import { renderHud, renderGoalsPanel } from '../hud';
 
-export interface TownHandlers { onEndWeek(): void; onStatus(): void }
+export interface TownHandlers { onEndWeek(): void; onStatus(): void; onPager?(): void }
 
 export interface TownScreen {
   el: HTMLElement;
@@ -21,7 +21,7 @@ export function renderTown(s: GameState, log: string[], on: TownHandlers): TownS
   const mapWrap = h('div', { class: 'map-wrap' }, canvas);
   const el = h('div', { class: 'screen town' }, hudSlot, h('div', { class: 'town-main' }, mapWrap, panelSlot), logEl);
   const refresh = (st: GameState, lines: string[]) => {
-    hudSlot.replaceChildren(renderHud(st));
+    hudSlot.replaceChildren(renderHud(st, { onPager: on.onPager }));
     panelSlot.replaceChildren(renderGoalsPanel(st, on));
     logEl.replaceChildren(...lines.map((l) => h('div', {}, l)));
   };

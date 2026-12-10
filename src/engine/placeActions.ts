@@ -131,7 +131,10 @@ function genericCandidates(s: GameState, a: ActorState, place: PlaceId): MenuEnt
 
 export function placeActions(s: GameState, actorId: ActorId, place: PlaceId): ActionOption[] {
   const a = getActor(s, actorId);
-  const candidates = [...(MENU_BUILDERS[place]?.(s, a) ?? []), ...genericCandidates(s, a, place)];
+  return buildOptions(s, actorId, a, place, [...(MENU_BUILDERS[place]?.(s, a) ?? []), ...genericCandidates(s, a, place)]);
+}
+
+function buildOptions(s: GameState, actorId: ActorId, a: ActorState, place: PlaceId, candidates: MenuEntry[]): ActionOption[] {
   return candidates.map((c) => {
     const m = measure(s, actorId, c.action, place);
     let enabled = m.ok;
@@ -142,4 +145,11 @@ export function placeActions(s: GameState, actorId: ActorId, place: PlaceId): Ac
     }
     return { label: c.label, action: c.action, hours: m.hours, cost: m.cost, enabled, ...(enabled ? {} : { reason }), group: c.group };
   });
+}
+
+/** Options available from anywhere: with a pager, apply for any job without travelling. */
+export function anywhereActions(s: GameState, actorId: ActorId): ActionOption[] {
+  const a = getActor(s, actorId);
+  if (!ownsItem(a, 'pager')) return [];
+  return buildOptions(s, actorId, a, a.location, genericCandidates(s, a, 'employment').filter((c) => c.action.type === 'applyJob'));
 }

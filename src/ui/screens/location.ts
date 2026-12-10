@@ -180,6 +180,14 @@ function optionButton(o: ActionOption, onAction: (a: Action) => void): HTMLEleme
   }, o.label + suffix(o), !o.enabled && o.reason ? h('small', { class: 'reason' }, ` ${o.reason}`) : null);
 }
 
+/** Options grouped under headings; shared by location screens and the Pager. */
+export function renderOptionGroups(options: ActionOption[], onAction: (a: Action) => void): HTMLElement[] {
+  const groups = new Map<string, ActionOption[]>();
+  for (const o of options) groups.set(o.group, [...(groups.get(o.group) ?? []), o]);
+  return [...groups].map(([name, opts]) =>
+    h('div', { class: 'option-group' }, h('h3', {}, name), ...opts.map((o) => optionButton(o, onAction))));
+}
+
 export function renderLocation(
   s: GameState, place: PlaceId, on: { action(a: Action): void; leave(): void },
 ): HTMLElement {
@@ -191,16 +199,12 @@ export function renderLocation(
   const options = placeActions(s, 'player', place);
   const closed = !MENU_BUILDERS[place] && panels.length === 0 && options.length === 0;
 
-  const groups = new Map<string, ActionOption[]>();
-  for (const o of options) groups.set(o.group, [...(groups.get(o.group) ?? []), o]);
-
   return h('div', { class: 'location-view', 'data-place': place },
     headerCanvas(place),
     h('h2', {}, PLACES[place].name),
     ...panels,
     closed && h('p', { class: 'closed' }, 'Closed for renovation — opening soon!'),
-    ...[...groups].map(([name, opts]) =>
-      h('div', { class: 'option-group' }, h('h3', {}, name), ...opts.map((o) => optionButton(o, on.action)))),
+    ...renderOptionGroups(options, on.action),
     h('button', { class: 'btn', 'data-action': 'leave', onclick: () => on.leave() }, 'Leave'),
   );
 }

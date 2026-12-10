@@ -38,6 +38,7 @@ export const B = {
   RELAX_STREAK_STEP: 0.25,
   RELAX_MIN_MULT: 0.25,
   EVENT_CHANCE: 0.5,
+  THEFT_HAPPINESS_PENALTY: 3,
   MOVE_HOURS: 2,
   VIDEO_RENT_PRICE: 5,
   RELAX_BASE: { rest: 3, tv: 5, music: 4, video: 8 },

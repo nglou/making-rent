@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { endWeek } from './week';
 import { newTestGame, setPlayer } from './testkit';
 import { addItem, homePlace, slotsUsed } from './actor';
@@ -7,6 +7,9 @@ import { APARTMENTS } from '../content/apartments';
 import { ITEMS } from '../content/items';
 import { PROPERTIES } from '../content/properties';
 import type { ActorState, GameState, Goals } from './types';
+
+// These tests pin rent, wear and interest arithmetic, so random events are off here (events.test.ts covers them).
+vi.mock('../content/events', () => ({ EVENTS: [] }));
 
 const player = (s: GameState): ActorState => s.player;
 
@@ -282,5 +285,22 @@ describe('stepInterest', () => {
     const none = endWeek(fed({ ...base, happiness: 50, loan: 0 })).state.player;
     const owing = endWeek(fed({ ...base, happiness: 50, loan: 100 })).state.player;
     expect(owing.happiness).toBe(none.happiness - B.LOAN_HAPPINESS_PENALTY);
+  });
+});
+
+describe('stepHeadhunter', () => {
+  it('an offer lasts through the week it is made for, then expires', () => {
+    const s = fed({ headhunter: { job: 'restaurant_manager', expiresWeek: 4 } });
+    s.week = 3;
+    const w1 = endWeek(s).state; // now week 4: the offer is still live
+    expect(w1.week).toBe(4);
+    expect(w1.player.headhunter).toEqual({ job: 'restaurant_manager', expiresWeek: 4 });
+    const w2 = endWeek(setPlayer(w1, { ateThisWeek: true })).state;
+    expect(w2.player.headhunter).toBeNull();
+  });
+  it('an already-lapsed offer is cleared', () => {
+    const s = fed({ headhunter: { job: 'cto', expiresWeek: 2 } });
+    s.week = 3;
+    expect(endWeek(s).state.player.headhunter).toBeNull();
   });
 });

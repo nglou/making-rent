@@ -17,7 +17,8 @@ import { renderTitle } from './screens/title';
 import { renderNewGame } from './screens/newGame';
 import { renderTown, type TownScreen } from './screens/town';
 import { renderStatus } from './screens/status';
-import { renderLocation } from './screens/location';
+import { renderLocation, renderOptionGroups } from './screens/location';
+import { anywhereActions } from '../engine/placeActions';
 import { renderWeekSummary } from './screens/weekSummary';
 import { renderEndScreen, renderRetirement } from './screens/endScreen';
 import { renderHud } from './hud';
@@ -91,6 +92,7 @@ export class App {
     const town = renderTown(state, this.log, {
       onEndWeek: () => this.endWeek(),
       onStatus: () => this.showStatus(),
+      onPager: () => this.showPager(),
     });
     this.mount(town.el);
     this.town = town;
@@ -102,6 +104,26 @@ export class App {
   private showStatus(): void {
     if (this.busy || !this.town || !this.state) return;
     const close = this.town.modal(renderStatus(this.state, () => close()));
+  }
+
+  /** Pager: apply for any job from wherever you are. Opens over the town, or over a location screen. */
+  private showPager(): void {
+    if (this.busy || !this.state) return;
+    const options = anywhereActions(this.state, 'player');
+    let close = () => {};
+    const body = h('div', { class: 'pager' },
+      h('h2', {}, 'Pager'),
+      options.length ? h('p', {}, 'Job lines you can call from anywhere.') : h('p', {}, 'Nothing on the pager right now.'),
+      ...renderOptionGroups(options, (a) => { close(); this.dispatch(a); }),
+      h('button', { class: 'btn', 'data-action': 'pager-close', onclick: () => close() }, 'Close'),
+    );
+    if (this.town) {
+      close = this.town.modal(body);
+    } else {
+      const m = h('div', { class: 'modal' }, h('div', { class: 'modal-box' }, body));
+      this.root.firstElementChild?.append(m);
+      close = () => m.remove();
+    }
   }
 
   private say(lines: string[]): void {
@@ -235,7 +257,7 @@ export class App {
     const s = this.state;
     if (!s) return;
     this.mount(h('div', { class: 'screen location' },
-      renderHud(s),
+      renderHud(s, { onPager: () => this.showPager() }),
       renderLocation(s, p, { action: (a) => { this.dispatch(a); }, leave: () => this.showTown() }),
       h('div', { class: 'message-log' }, ...this.log.map((l) => h('div', {}, l))),
     ), p);

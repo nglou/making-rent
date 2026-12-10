@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderHud, renderGoalsPanel } from './hud';
 import { newTestGame, setPlayer } from '../engine/testkit';
+import { addItem } from '../engine/actor';
 import { B } from '../content/balance';
 
 describe('HUD', () => {
@@ -25,6 +26,19 @@ describe('HUD', () => {
     const s = newTestGame();
     expect(renderHud(s).textContent).not.toContain('SANDBOX');
     expect(renderHud({ ...s, phase: 'sandbox' }).textContent).toContain('SANDBOX');
+  });
+});
+
+describe('Pager button', () => {
+  it('shows only when a pager is owned and a handler is given, and calls the handler', () => {
+    const s = newTestGame();
+    expect(renderHud(s, { onPager() {} }).querySelector('[data-action=pager]')).toBeNull();
+    addItem(s.player, 'pager');
+    expect(renderHud(s).querySelector('[data-action=pager]')).toBeNull();
+    let n = 0;
+    const btn = renderHud(s, { onPager: () => { n++; } }).querySelector('[data-action=pager]') as HTMLElement;
+    btn.click();
+    expect(n).toBe(1);
   });
 });
 

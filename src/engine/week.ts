@@ -2,6 +2,7 @@ import type { ActorState, GameState, RelaxKind, WeekReport } from './types';
 import { Rng } from './rng';
 import { charge, homePlace, ownsItem } from './actor';
 import { meetsGoals } from './goals';
+import { rollEvent, rollTheft } from './events';
 import { rollPawnStock, rollSale } from './state';
 import { B } from '../content/balance';
 import { PROPERTIES } from '../content/properties';
@@ -28,8 +29,13 @@ export const stepFood: Step = (_s, a, _rng, msgs) => {
   if (!ownsItem(a, 'fridge')) a.groceries = 0;
 };
 
-/** 2. Random event and theft: Task 16 fills this in. */
-export const stepEvents: Step = () => {};
+/** 2. Random event, then theft. */
+export const stepEvents: Step = (s, a, rng, msgs) => {
+  const ev = rollEvent(s, a, rng);
+  if (ev) msgs.push(ev);
+  const theft = rollTheft(s, a, rng);
+  if (theft) msgs.push(theft);
+};
 
 /** Remove slot items beyond `max`, cheapest first. Slot items are those `slotsUsed` counts. */
 function trimSlotItems(a: ActorState, max: number): number {
@@ -149,8 +155,10 @@ export const stepRelaxStreaks: Step = (_s, a) => {
   }
 };
 
-/** 10. Headhunter offers: Task 16 fills this in. */
-export const stepHeadhunter: Step = () => {};
+/** 10. A headhunter offer lapses once its week has passed. */
+export const stepHeadhunter: Step = (s, a) => {
+  if (a.headhunter && a.headhunter.expiresWeek < s.week + 1) a.headhunter = null;
+};
 
 /** 11. Reset weekly state. */
 export const stepReset: Step = (_s, a, rng) => {

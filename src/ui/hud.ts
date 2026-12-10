@@ -1,5 +1,6 @@
 import type { GameState } from '../engine/types';
 import { goalProgress } from '../engine/goals';
+import { ownsItem } from '../engine/actor';
 import { B } from '../content/balance';
 import { h } from './dom';
 
@@ -14,7 +15,10 @@ function rentText(s: GameState): string {
   return n <= 0 ? 'Rent due this week' : `Rent due in ${n} wk`;
 }
 
-export function renderHud(s: GameState): HTMLElement {
+export interface HudHandlers { onPager?(): void }
+
+/** The Pager button appears only for an owner of a pager, and only when the screen can open it. */
+export function renderHud(s: GameState, on: HudHandlers = {}): HTMLElement {
   const a = s.player;
   const pct = Math.max(0, Math.min(100, (a.hoursLeft / B.WEEK_HOURS) * 100));
   return h('div', { class: 'hud' },
@@ -25,6 +29,7 @@ export function renderHud(s: GameState): HTMLElement {
     h('span', { class: 'hud-cash' }, money(a.cash)),
     h('span', { class: `hud-rent${a.rentMissed > 0 ? ' warn' : ''}` }, rentText(s)),
     a.hungry && h('span', { class: 'tag warn' }, 'HUNGRY'),
+    !!on.onPager && ownsItem(a, 'pager') && h('button', { class: 'btn', 'data-action': 'pager', onclick: () => on.onPager?.() }, 'Pager'),
     s.phase === 'sandbox' && h('span', { class: 'tag' }, 'SANDBOX'),
   );
 }
