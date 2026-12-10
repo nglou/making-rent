@@ -1,4 +1,4 @@
-import type { ActorState, GameState, WeekReport } from './types';
+import type { ActorState, GameState, RelaxKind, WeekReport } from './types';
 import { Rng } from './rng';
 import { charge, homePlace, ownsItem } from './actor';
 import { meetsGoals } from './goals';
@@ -122,8 +122,12 @@ export const stepHappiness: Step = (_s, a) => {
   a.happiness = clamp(Math.round(a.happiness + delta), 0, 100);
 };
 
-/** 9. Relax streak decay: Task 14 fills this in. */
-export const stepRelaxStreaks: Step = () => {};
+/** 9. Relax streaks: grow for kinds used this week, reset for the rest. */
+export const stepRelaxStreaks: Step = (_s, a) => {
+  for (const kind of Object.keys(a.relaxStreaks) as RelaxKind[]) {
+    a.relaxStreaks[kind] = a.relaxedThisWeek.includes(kind) ? a.relaxStreaks[kind] + 1 : 0;
+  }
+};
 
 /** 10. Headhunter offers: Task 16 fills this in. */
 export const stepHeadhunter: Step = () => {};

@@ -50,7 +50,7 @@ src/dev      artGallery.ts for the dev-only art.html (never built into dist)
 ## Invariants (from the plan's Global Constraints)
 
 - Money and hours are **integers** (`Math.round`). `cash` and `hoursLeft` never go negative. Charges that can exceed cash go through `charge()` (cash → savings → loan).
-- Rent is collected automatically at week end.
+- Rent is collected automatically at week end; it can also be paid early at Sunrise Rentals.
 - Saves use `localStorage` key `"making-rent/save"` with `SAVE_VERSION = 1`. If saving is unavailable the game stays playable.
 - No UI framework, no game engine, no runtime network requests, no CDN.
 - **Originality:** nothing from *Jones in the Fast Lane* or any other existing game. Never use these strings anywhere outside test denylists: "Jones", "Fast Lane", "Monolith", "Hi-Tech U", "QT Clothing", "Zalbanks", "Black's Market", "Socket City", "Rent Office".

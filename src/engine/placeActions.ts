@@ -1,4 +1,4 @@
-import type { Action, ActorId, ActorState, GameState, PlaceId } from './types';
+import type { Action, ActorId, ActorState, GameState, PlaceId, RelaxKind } from './types';
 import { applyAction } from './actions';
 import { getActor, homePlace, ownsItem } from './actor';
 import { COURSES } from '../content/courses';
@@ -21,9 +21,14 @@ export type MenuEntry = { label: string; action: Action; group: string };
 
 const ATTEND: MenuEntry = { label: 'Attend class', action: { type: 'attendClass' }, group: 'Study' };
 
-/** Home classes: offered at the actor's own apartment when they own a computer. */
+const relaxEntry = (label: string, kind: RelaxKind): MenuEntry => ({ label, action: { type: 'relax', kind }, group: 'Relax' });
+
+/** Home: rest, TV and music (always listed; measure() disables what you can't do), plus classes with a computer. */
 const homeMenu = (place: PlaceId) => (_s: GameState, a: ActorState): MenuEntry[] =>
-  homePlace(a) === place && ownsItem(a, 'computer') ? [ATTEND] : [];
+  homePlace(a) !== place ? [] : [
+    relaxEntry('Rest', 'rest'), relaxEntry('Watch TV', 'tv'), relaxEntry('Listen to music', 'music'),
+    ...(ownsItem(a, 'computer') ? [ATTEND] : []),
+  ];
 
 /** One buy entry per item the shop stocks. */
 const shopMenu = (place: PlaceId): MenuEntry[] =>
@@ -40,6 +45,13 @@ export const MENU_BUILDERS: Partial<Record<PlaceId, (s: GameState, a: ActorState
     ATTEND,
   ],
   ...Object.fromEntries(Object.values(APARTMENTS).map((apt) => [apt.place, homeMenu(apt.place)])),
+  rentals: (_s, a) => [
+    { label: 'Pay rent early', action: { type: 'payRentEarly' }, group: 'Rent' },
+    ...Object.values(APARTMENTS).filter((apt) => apt.id !== a.apartment).map((apt): MenuEntry => ({
+      label: `Move to ${apt.name}`, action: { type: 'moveApartment', apartment: apt.id }, group: 'Move',
+    })),
+  ],
+  video: () => [relaxEntry('Rent a video', 'video')],
   diner: () => [{ label: 'Eat meal', action: { type: 'eatMeal' }, group: 'Food' }],
   furniture: () => shopMenu('furniture'),
   computers: () => shopMenu('computers'),

@@ -82,6 +82,7 @@ export type Action =
   | { type: 'sellItem'; uid: number }
   | { type: 'moveApartment'; apartment: ApartmentId }
   | { type: 'relax'; kind: RelaxKind }
+  | { type: 'payRentEarly' }
   | { type: MoneyActionType; amount: number }
   | { type: 'buyProperty'; property: PropertyId }
   | { type: 'sellProperty'; property: PropertyId };

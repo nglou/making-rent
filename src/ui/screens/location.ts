@@ -49,6 +49,21 @@ function homePanel(place: PlaceId) {
   };
 }
 
+const risk = (chance: number) => (chance <= 0.05 ? 'Low' : chance <= 0.1 ? 'Med' : 'High');
+
+function rentalsPanel(_s: GameState, a: ActorState): HTMLElement {
+  return h('div', { class: 'info-panel rentals' },
+    ...Object.values(APARTMENTS).map((apt) =>
+      h('div', { class: 'apt-row', 'data-apartment': apt.id },
+        `${apt.name}: ${money(apt.rent)}/mo, theft risk ${risk(apt.theftChance)}, room for ${apt.maxItems} items`,
+        apt.id === a.apartment ? h('strong', {}, ' (your place)') : null)));
+}
+
+function videoPanel(): HTMLElement {
+  return h('div', { class: 'info-panel video' },
+    line(`Rent a video for ${money(B.VIDEO_RENT_PRICE)}. You need a TV and a VCR.`));
+}
+
 function courseStatus(a: ActorState, id: CourseId): string {
   const c = COURSES[id];
   if (a.completedCourses.includes(id)) return 'done';
@@ -95,10 +110,9 @@ export const INFO_PANELS: Partial<Record<PlaceId, (s: GameState, a: ActorState) 
   wheels: shopPanel('wheels'),
   mart: shopPanel('mart'),
   pawn: pawnPanel,
-  apt_room: homePanel('apt_room'),
-  apt_studio: homePanel('apt_studio'),
-  apt_flat: homePanel('apt_flat'),
-  apt_penthouse: homePanel('apt_penthouse'),
+  rentals: rentalsPanel,
+  video: videoPanel,
+  ...Object.fromEntries(Object.values(APARTMENTS).map((apt) => [apt.place, homePanel(apt.place)])),
 };
 
 const ICON_SCALE = 4;

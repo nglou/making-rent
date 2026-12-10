@@ -25,8 +25,8 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 11 | Location screens, End Week, win screen: **🎮 first playable** | ✅ Done |
 | 12 | College and education | ✅ Done |
 | 13 | Shops, possessions, vehicles and pawn | ✅ Done |
-| 14 | Apartments and relaxing | ⏭ Next |
-| 15 | Bank and real estate | ⬜ |
+| 14 | Apartments and relaxing | ✅ Done |
+| 15 | Bank and real estate | ⏭ Next |
 | 16 | Random events, theft and the pager | ⬜ |
 | 17 | Rival bot and headless simulation | ⬜ |
 | 18 | The rival in the game | ⬜ |
@@ -35,9 +35,9 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 **What you can try today:**
 - `npm run dev` and open `/art.html` to see the town map, characters, building icons and palette, with the player and rival walking around town.
-- `npm test` runs 203 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, education, shops and pawn, vehicles, goals, end of week), saving, and the title, new-game, town, HUD and status screens.
+- `npm test` runs 222 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, education, shops and pawn, vehicles, apartments and relaxing, goals, end of week), saving, and the title, new-game, town, HUD and status screens.
 
-The game page (`/`) is playable: start a game, click a building to walk there (hours drop, the game saves), eat at the diner, buy groceries, clothes and a microwave at the mart, shop for furniture, computers and wheels (a bicycle makes walks shorter; a car costs weekly upkeep), buy and sell at the pawn shop, apply for jobs at Hire Ground Employment, work your shifts, enrol and attend classes at the college (or at home with a computer), then End Week to pay rent and see the week summary. Missing rent risks eviction. Reload to continue, and reaching your goals (or the rival reaching theirs) brings the end screen with Retire or Keep living. Buildings without a menu yet show "Closed for renovation" until later tasks.
+The game page (`/`) is playable: start a game, click a building to walk there (hours drop, the game saves), eat at the diner, buy groceries, clothes and a microwave at the mart, shop for furniture, computers and wheels (a bicycle makes walks shorter; a car costs weekly upkeep), buy and sell at the pawn shop, move apartments or pay rent early at Sunrise Rentals, relax at home (rest, TV, music) or rent a video for happiness (repeating the same pastime pays less), apply for jobs at Hire Ground Employment, work your shifts, enrol and attend classes at the college (or at home with a computer), then End Week to pay rent and see the week summary. Missing rent risks eviction. Reload to continue, and reaching your goals (or the rival reaching theirs) brings the end screen with Retire or Keep living. Buildings without a menu yet show "Closed for renovation" until later tasks.
 
 ## Running it
 
