@@ -45,6 +45,20 @@ function at(a: ActorState, place: PlaceId, hours: number, then: Action): Action 
   return a.hoursLeft >= t + hours ? { type: 'travel', to: place } : null;
 }
 
+/**
+ * Spend `cost` doing `then` at `place`, planned on cash + savings: the action itself when cash covers it,
+ * otherwise a trip to the bank and a withdrawal of the shortfall. Needs funds of at least `need`
+ * (cost plus the bot's cushion), and the hours for the bank leg, bank to place, and the action itself;
+ * otherwise null (the rule falls through).
+ */
+function fund(a: ActorState, place: PlaceId, hours: number, need: number, cost: number, then: Action): Action | null {
+  if (a.cash + a.savings < Math.max(need, cost)) return null;
+  if (a.cash >= cost) return at(a, place, hours, then);
+  const onward = travelHours(TOWN, 'bank', place, speedOf(a)) + hours;
+  if (a.hoursLeft < legsTo(a, 'bank') + onward) return null;
+  return at(a, 'bank', 0, { type: 'withdraw', amount: cost - a.cash });
+}
+
 function legsTo(a: ActorState, place: PlaceId): number {
   return a.location === place ? 0 : travelHours(TOWN, a.location, place, speedOf(a));
 }
@@ -90,17 +104,16 @@ function jobRule(s: GameState, a: ActorState): Action | null {
 function acquire(s: GameState, a: ActorState, id: ItemId): Action | null {
   const price = itemPrice(s, id);
   if (ITEMS[id].usesSlot && slotsUsed(a) >= APARTMENTS[a.apartment].maxItems) return null;
-  if (a.cash >= price) return at(a, ITEMS[id].shop, 0, { type: 'buyItem', item: id });
-  if (a.cash + a.savings >= price + 300) return at(a, 'bank', 0, { type: 'withdraw', amount: price - a.cash });
-  return null;
+  return fund(a, ITEMS[id].shop, 0, price + 300, price, { type: 'buyItem', item: id });
 }
 
-function educationRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null {
+function educationRule(a: ActorState, ctx: { steps: BotStep[] }, pending: boolean): Action | null {
   const track = a.botTrack as Track;
   if (!a.enrolled) {
     const course = TRACK_COURSES[track].find(c => !a.completedCourses.includes(c));
-    if (!course || canEnroll(a, course) !== null || a.cash < COURSES[course].cost + 100) return null;
-    return at(a, 'college', 0, { type: 'enroll', course });
+    if (pending || !course || canEnroll(a, course) !== null) return null;
+    const cost = COURSES[course].cost;
+    return fund(a, 'college', 0, cost + 100, cost, { type: 'enroll', course });
   }
   if (ctx.steps.filter(st => st.action.type === 'attendClass').length >= 2) return null;
   const place = ownsItem(a, 'computer') ? homePlace(a) : 'college';
@@ -109,20 +122,21 @@ function educationRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null 
 
 function housingRule(a: ActorState): Action | null {
   const next: ApartmentId | undefined = APARTMENT_ORDER[APARTMENT_ORDER.indexOf(a.apartment) + 1];
-  if (!next || APARTMENTS[next].rent * 3 + 500 > a.cash) return null;
-  return at(a, 'rentals', B.MOVE_HOURS, { type: 'moveApartment', apartment: next });
+  if (!next) return null;
+  const rent = APARTMENTS[next].rent;
+  return fund(a, 'rentals', B.MOVE_HOURS, rent * 3 + 500, rent, { type: 'moveApartment', apartment: next });
 }
 
 function possessionRule(s: GameState, a: ActorState, style: BotStyle): Action | null {
   const wantsComputer = a.botTrack === 'tech' || a.enrolled !== null;
   const room = (id: ItemId) => !ITEMS[id].usesSlot || slotsUsed(a) < APARTMENTS[a.apartment].maxItems;
   const wanted = (id: ItemId) =>
-    !ownsItem(a, id) && (id !== 'computer' || wantsComputer) && room(id) && a.cash >= itemPrice(s, id) + 300;
+    !ownsItem(a, id) && (id !== 'computer' || wantsComputer) && room(id) && a.cash + a.savings >= itemPrice(s, id) + 300;
   const sale = s.sale.itemId;
   const id = style.useSales && POSSESSION_PRIORITY.includes(sale) && wanted(sale)
     ? sale
     : POSSESSION_PRIORITY.find(wanted);
-  return id ? at(a, ITEMS[id].shop, 0, { type: 'buyItem', item: id }) : null;
+  return id ? acquire(s, a, id) : null;
 }
 
 function nextProperty(a: ActorState): PropertyId | null {
@@ -131,8 +145,9 @@ function nextProperty(a: ActorState): PropertyId | null {
   return cheapest && a.cash + a.savings >= cheapest.price + 2000 ? cheapest.id : null;
 }
 
-function bankingRule(a: ActorState): Action | null {
-  if (a.cash <= 1000 || nextProperty(a) !== null) return null;
+function bankingRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null {
+  // Never deposit straight after a withdrawal: the withdrawn cash is for the purchase that follows.
+  if (a.cash <= 1000 || nextProperty(a) !== null || ctx.steps[ctx.steps.length - 1]?.action.type === 'withdraw') return null;
   return at(a, 'bank', 0, { type: 'deposit', amount: a.cash - 300 });
 }
 
@@ -140,8 +155,7 @@ function realEstateRule(a: ActorState): Action | null {
   const id = nextProperty(a);
   if (!id) return null;
   const price = PROPERTIES[id].price;
-  if (a.cash < price) return at(a, 'bank', 0, { type: 'withdraw', amount: price - a.cash });
-  return at(a, 'realty', 0, { type: 'buyProperty', property: id });
+  return fund(a, 'realty', 0, price + 2000, price, { type: 'buyProperty', property: id });
 }
 
 function happinessRule(s: GameState, a: ActorState, style: BotStyle): Action | null {
@@ -187,10 +201,10 @@ export function planNextAction(s: GameState, actorId: ActorId, style: BotStyle, 
   const pending = nextProperty(a) !== null;
   return foodRule(a)
     ?? jobRule(s, a)
-    ?? educationRule(a, ctx)
+    ?? educationRule(a, ctx, pending)
     ?? (pending ? null : housingRule(a))
     ?? (pending ? null : possessionRule(s, a, style))
-    ?? (pending ? null : bankingRule(a))
+    ?? (pending ? null : bankingRule(a, ctx))
     ?? realEstateRule(a)
     ?? happinessRule(s, a, style)
     ?? workRule(a);

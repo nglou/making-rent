@@ -117,19 +117,36 @@ describe('earmarked cash and job-required items', () => {
   const fresh = () => createNewGame({ playerName: 'B', goals: GOAL_PRESETS.long, difficulty: 'normal', seed: 9, withRival: false });
   const types = (steps: { action: { type: string } }[]) => steps.map(st => st.action.type);
 
-  it('goes straight from the withdrawal to the property, not housing or possessions', () => {
+  it('goes straight from the withdrawal to the property, not enrolling, moving or shopping', () => {
     const cheapest = Math.min(...Object.values(PROPERTIES).map(p => p.price));
     const s = fresh();
-    Object.assign(s.player, { botTrack: 'business', cash: 500, savings: cheapest + 20000, ateThisWeek: true });
+    // Funds just above the property price + $2000 cushion; a $100 course and a $300 item are also affordable.
+    Object.assign(s.player, { botTrack: 'business', cash: 500, savings: cheapest + 1600, ateThisWeek: true });
     const r = runBotWeek(s, 'player', PROXY_STYLE);
     const t = types(r.steps);
     expect(r.illegal).toBe(0);
-    expect(t).toContain('withdraw');
-    expect(t).toContain('buyProperty');
-    expect(t.indexOf('withdraw')).toBeLessThan(t.indexOf('buyProperty'));
-    expect(t).not.toContain('moveApartment');
-    expect(t).not.toContain('buyItem');
+    const buy = t.indexOf('buyProperty');
+    expect(buy).toBeGreaterThan(-1);
+    expect(t.indexOf('withdraw')).toBeGreaterThan(-1);
+    expect(t.indexOf('withdraw')).toBeLessThan(buy);
+    for (const bad of ['enroll', 'moveApartment', 'buyItem', 'deposit']) expect(t.slice(0, buy)).not.toContain(bad);
     expect(r.state.player.properties.length).toBe(1);
+  });
+
+  it('does not ping-pong withdraw/deposit when the shop is out of reach', () => {
+    const s = fresh();
+    const p = s.player;
+    addItem(p, 'smart_clothes');
+    Object.assign(p, {
+      botTrack: 'tech', job: 'repair_tech', cash: 100, savings: 5000, ateThisWeek: true, location: 'bank', hoursLeft: 2,
+      completedCourses: ['ged', 'intro_computers', 'programming_diploma'],
+      experience: { service: 0, business: 0, tech: 300 },
+    });
+    const r = runBotWeek(s, 'player', PROXY_STYLE);
+    const t = types(r.steps);
+    expect(r.illegal).toBe(0);
+    expect(t.filter(x => x === 'withdraw').length).toBeLessThanOrEqual(1);
+    expect(r.steps.length).toBeLessThan(10);
   });
 
   it('withdraws savings to buy the computer a job needs', () => {
