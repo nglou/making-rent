@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi } from 'vitest';
-import { renderLocation } from './location';
+import { renderLocation, INFO_PANELS } from './location';
+import { MENU_BUILDERS } from '../../engine/placeActions';
+import { PLACES } from '../../content/places';
+import { COURSES } from '../../content/courses';
+import type { PlaceId } from '../../engine/types';
 import { newTestGame, setPlayer } from '../../engine/testkit';
 import { money } from '../hud';
 import { B } from '../../content/balance';
@@ -53,8 +57,30 @@ describe('location screen', () => {
     expect(el.textContent).toContain('Next rent');
   });
 
-  it('a place with no menu or panel is closed for renovation', () => {
-    const el = renderLocation(state({ location: 'college' }), 'college', on());
+  it('a place with no menu, panel or jobs is closed for renovation', () => {
+    const closed = (Object.keys(PLACES) as PlaceId[]).find((p) =>
+      !MENU_BUILDERS[p] && !INFO_PANELS[p] && !Object.values(JOBS).some((j) => j.place === p))!;
+    const el = renderLocation(state({ location: closed }), closed, on());
     expect(el.textContent).toContain('Closed for renovation');
+  });
+
+  it('college lists courses with status and offers enrolment', () => {
+    const el = renderLocation(state({ location: 'college', completedCourses: ['ged'] }), 'college', on());
+    expect(el.textContent).not.toContain('Closed');
+    expect(el.querySelector(`[data-course=ged]`)!.textContent).toContain('done');
+    expect(el.querySelector(`[data-course=food_safety]`)!.textContent).toContain('available');
+    const locked = el.querySelector(`[data-course=restaurant_mgmt]`)!.textContent!;
+    expect(locked).toContain('locked');
+    expect(locked).toContain(COURSES.food_safety.name);
+    expect(el.querySelector('[data-type=enroll]')).not.toBeNull();
+  });
+
+  it('college panel shows progress for the enrolled course and ged available at start', () => {
+    const fresh = renderLocation(state({ location: 'college' }), 'college', on());
+    expect(fresh.querySelector('[data-course=ged]')!.textContent).toContain('available');
+    expect(fresh.querySelector('[data-course=bookkeeping]')!.textContent).toContain('locked');
+    const el = renderLocation(
+      state({ location: 'college', enrolled: 'ged', sessionsDone: 1 }), 'college', on());
+    expect(el.querySelector('[data-course=ged]')!.textContent).toContain(`enrolled 1/${COURSES.ged.sessions}`);
   });
 });

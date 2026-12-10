@@ -23,8 +23,8 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 9 | Saving, UI shell, title and new-game screens | ✅ Done |
 | 10 | Town screen, HUD, status screen, click-to-walk | ✅ Done |
 | 11 | Location screens, End Week, win screen: **🎮 first playable** | ✅ Done |
-| 12 | College and education | ⏭ Next |
-| 13 | Shops, possessions, vehicles and pawn | ⬜ |
+| 12 | College and education | ✅ Done |
+| 13 | Shops, possessions, vehicles and pawn | ⏭ Next |
 | 14 | Apartments and relaxing | ⬜ |
 | 15 | Bank and real estate | ⬜ |
 | 16 | Random events, theft and the pager | ⬜ |
@@ -35,9 +35,9 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 
 **What you can try today:**
 - `npm run dev` and open `/art.html` to see the town map, characters, building icons and palette, with the player and rival walking around town.
-- `npm test` runs 165 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, goals, end of week), saving, and the title, new-game, town, HUD and status screens.
+- `npm test` runs 183 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, education, goals, end of week), saving, and the title, new-game, town, HUD and status screens.
 
-The game page (`/`) is playable: start a game, click a building to walk there (hours drop, the game saves), eat at the diner, buy groceries at the mart, apply for jobs at Hire Ground Employment, work your shifts, then End Week to pay rent and see the week summary. Missing rent risks eviction. Reload to continue, and reaching your goals (or the rival reaching theirs) brings the end screen with Retire or Keep living. Other buildings show "Closed for renovation" until later tasks.
+The game page (`/`) is playable: start a game, click a building to walk there (hours drop, the game saves), eat at the diner, buy groceries at the mart, apply for jobs at Hire Ground Employment, work your shifts, enrol and attend classes at the college (or at home with a computer), then End Week to pay rent and see the week summary. Missing rent risks eviction. Reload to continue, and reaching your goals (or the rival reaching theirs) brings the end screen with Retire or Keep living. Buildings without a menu yet show "Closed for renovation" until later tasks.
 
 ## Running it
 

@@ -1,4 +1,6 @@
-import type { Action, ActorState, GameState, PlaceId } from '../../engine/types';
+import type { Action, ActorState, CourseId, GameState, PlaceId } from '../../engine/types';
+import { canEnroll } from '../../engine/education';
+import { COURSES } from '../../content/courses';
 import { MENU_BUILDERS, placeActions, type ActionOption } from '../../engine/placeActions';
 import { jobEligibility, wageOf } from '../../engine/career';
 import { homePlace } from '../../engine/actor';
@@ -45,8 +47,26 @@ function homePanel(place: PlaceId) {
   };
 }
 
+function courseStatus(a: ActorState, id: CourseId): string {
+  const c = COURSES[id];
+  if (a.completedCourses.includes(id)) return 'done';
+  if (a.enrolled === id) return `enrolled ${a.sessionsDone}/${c.sessions}`;
+  // Another enrolment doesn't make a course "locked"; only missing prerequisites do.
+  const why = canEnroll({ ...a, enrolled: null }, id);
+  return why ? `locked: ${why}` : 'available';
+}
+
+function collegePanel(_s: GameState, a: ActorState): HTMLElement {
+  return h('div', { class: 'info-panel college' },
+    ...Object.values(COURSES).map((c) =>
+      h('div', { class: 'course-row', 'data-course': c.id },
+        `${c.name} (${money(c.cost)}, ${c.sessions} sessions, +${c.points} edu): `,
+        h('strong', {}, courseStatus(a, c.id)))));
+}
+
 /** Later tasks add entries. A place with neither a menu nor a panel is closed. */
 export const INFO_PANELS: Partial<Record<PlaceId, (s: GameState, a: ActorState) => HTMLElement>> = {
+  college: collegePanel,
   employment: employmentPanel,
   apt_room: homePanel('apt_room'),
   apt_studio: homePanel('apt_studio'),

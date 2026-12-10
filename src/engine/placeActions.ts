@@ -1,6 +1,8 @@
 import type { Action, ActorId, ActorState, GameState, PlaceId } from './types';
 import { applyAction } from './actions';
-import { getActor, ownsItem } from './actor';
+import { getActor, homePlace, ownsItem } from './actor';
+import { COURSES } from '../content/courses';
+import { APARTMENTS } from '../content/apartments';
 import { jobEligibility } from './career';
 import { JOBS } from '../content/jobs';
 
@@ -16,8 +18,21 @@ export interface ActionOption {
 
 export type MenuEntry = { label: string; action: Action; group: string };
 
+const ATTEND: MenuEntry = { label: 'Attend class', action: { type: 'attendClass' }, group: 'Study' };
+
+/** Home classes: offered at the actor's own apartment when they own a computer. */
+const homeMenu = (place: PlaceId) => (_s: GameState, a: ActorState): MenuEntry[] =>
+  homePlace(a) === place && ownsItem(a, 'computer') ? [ATTEND] : [];
+
 /** Place-specific menus. Later tasks add entries; places without one get only the generic job options. */
 export const MENU_BUILDERS: Partial<Record<PlaceId, (s: GameState, a: ActorState) => MenuEntry[]>> = {
+  college: () => [
+    ...Object.values(COURSES).map((c): MenuEntry => ({
+      label: `Enroll: ${c.name}`, action: { type: 'enroll', course: c.id }, group: 'Courses',
+    })),
+    ATTEND,
+  ],
+  ...Object.fromEntries(Object.values(APARTMENTS).map((apt) => [apt.place, homeMenu(apt.place)])),
   diner: () => [{ label: 'Eat meal', action: { type: 'eatMeal' }, group: 'Food' }],
   mart: (_s, a) => [
     { label: 'Buy groceries (1 week)', action: { type: 'buyGroceries', weeks: 1 }, group: 'Food' },
