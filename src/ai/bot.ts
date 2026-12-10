@@ -1,0 +1,206 @@
+import type { Action, ActorId, ActorState, ApartmentId, GameState, ItemId, JobId, PlaceId, PropertyId, RelaxKind, Track } from '../engine/types';
+import type { Difficulty } from '../engine/types';
+import type { Point } from '../map/townMap';
+import { applyAction } from '../engine/actions';
+import { Rng } from '../engine/rng';
+import { careerRank, getActor, homePlace, ownsItem, slotsUsed, speedOf } from '../engine/actor';
+import { jobEligibility } from '../engine/career';
+import { canEnroll } from '../engine/education';
+import { realEstateUnlocked } from '../engine/realestate';
+import { itemPrice } from '../engine/shopping';
+import { B } from '../content/balance';
+import { APARTMENT_ORDER, APARTMENTS } from '../content/apartments';
+import { TRACK_COURSES, COURSES } from '../content/courses';
+import { ITEMS } from '../content/items';
+import { JOBS } from '../content/jobs';
+import { PROPERTIES } from '../content/properties';
+import { findPath, travelHours } from '../map/path';
+import { TOWN } from '../map/townMap';
+
+export interface BotStyle { efficiency: number; mistakeRate: number; varyRelax: boolean; useSales: boolean }
+
+export const DIFFICULTY_STYLES: Record<Difficulty, BotStyle> = {
+  easy: { efficiency: 0.55, mistakeRate: 0.15, varyRelax: false, useSales: false },
+  normal: { efficiency: 0.7, mistakeRate: 0.08, varyRelax: true, useSales: false },
+  hard: { efficiency: 0.9, mistakeRate: 0.02, varyRelax: true, useSales: true },
+};
+/** A good-player stand-in for balance checks. */
+export const PROXY_STYLE: BotStyle = { efficiency: 1, mistakeRate: 0, varyRelax: true, useSales: true };
+export const ROUTINE_STYLE: BotStyle = { efficiency: 1, mistakeRate: 0, varyRelax: false, useSales: false };
+
+export interface BotStep { action: Action; path?: Point[]; messages: string[] }
+
+const MAX_ACTIONS = 60;
+const POSSESSION_PRIORITY: ItemId[] = [
+  'fridge', 'bed', 'tv', 'pager', 'bicycle', 'computer', 'vcr', 'couch', 'stereo', 'microwave', 'used_car', 'lamp', 'rug',
+];
+
+/**
+ * The action that does `then` at `place`: the action itself when already there, a travel leg
+ * when the trip plus the action fit in the hours left, otherwise null.
+ */
+function at(a: ActorState, place: PlaceId, hours: number, then: Action): Action | null {
+  if (a.location === place) return a.hoursLeft >= hours ? then : null;
+  const t = travelHours(TOWN, a.location, place, speedOf(a));
+  return a.hoursLeft >= t + hours ? { type: 'travel', to: place } : null;
+}
+
+function legsTo(a: ActorState, place: PlaceId): number {
+  return a.location === place ? 0 : travelHours(TOWN, a.location, place, speedOf(a));
+}
+
+function jobRule(s: GameState, a: ActorState): Action | null {
+  const track = a.botTrack as Track;
+  const rank = careerRank(a);
+  const outranks = (j: JobId) => j !== a.job && JOBS[j].rank > rank && jobEligibility(a, j, s.week).ok;
+  const jobs = Object.values(JOBS);
+  // Rank-1 jobs of other tracks are a fallback only when the track offers nothing eligible at all;
+  // a failed interview this week must not push the bot onto the wrong ladder.
+  const trackJobs = jobs.filter(j => j.track === track && outranks(j.id));
+  const pool = trackJobs.length > 0 ? trackJobs : jobs.filter(j => j.rank === 1 && outranks(j.id));
+  const pick = pool.filter(j => !a.appliedThisWeek.includes(j.id)).sort((x, y) => y.rank - x.rank)[0];
+  if (pick) {
+    const apply: Action = { type: 'applyJob', job: pick.id };
+    if (ownsItem(a, 'pager')) return a.hoursLeft >= B.APPLY_HOURS ? apply : null;
+    const place = legsTo(a, pick.place) <= legsTo(a, 'employment') ? pick.place : 'employment';
+    return at(a, place, B.APPLY_HOURS, apply);
+  }
+  // The next rung of the track, blocked only by dress: buy the clothes.
+  const next = jobs.filter(j => j.track === track && j.rank > rank).sort((x, y) => x.rank - y.rank)[0];
+  if (!next || a.appliedThisWeek.includes(next.id)) return null;
+  const missing = jobEligibility(a, next.id, s.week).missing;
+  if (missing.length === 0 || !missing.every(m => m.startsWith('Needs dress level'))) return null;
+  const clothes = Object.values(ITEMS)
+    .filter(i => (i.dressLevel ?? 0) >= next.dress && !ownsItem(a, i.id))
+    .sort((x, y) => x.price - y.price)[0];
+  if (!clothes || itemPrice(s, clothes.id) > a.cash) return null;
+  return at(a, clothes.shop, 0, { type: 'buyItem', item: clothes.id });
+}
+
+function educationRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null {
+  const track = a.botTrack as Track;
+  if (!a.enrolled) {
+    const course = TRACK_COURSES[track].find(c => !a.completedCourses.includes(c));
+    if (!course || canEnroll(a, course) !== null || a.cash < COURSES[course].cost + 100) return null;
+    return at(a, 'college', 0, { type: 'enroll', course });
+  }
+  if (ctx.steps.filter(st => st.action.type === 'attendClass').length >= 2) return null;
+  const place = ownsItem(a, 'computer') ? homePlace(a) : 'college';
+  return at(a, place, B.CLASS_SESSION_HOURS, { type: 'attendClass' });
+}
+
+function housingRule(a: ActorState): Action | null {
+  const next: ApartmentId | undefined = APARTMENT_ORDER[APARTMENT_ORDER.indexOf(a.apartment) + 1];
+  if (!next || APARTMENTS[next].rent * 3 + 500 > a.cash) return null;
+  return at(a, 'rentals', B.MOVE_HOURS, { type: 'moveApartment', apartment: next });
+}
+
+function possessionRule(s: GameState, a: ActorState, style: BotStyle): Action | null {
+  const wantsComputer = a.botTrack === 'tech' || a.enrolled !== null;
+  const room = (id: ItemId) => !ITEMS[id].usesSlot || slotsUsed(a) < APARTMENTS[a.apartment].maxItems;
+  const wanted = (id: ItemId) =>
+    !ownsItem(a, id) && (id !== 'computer' || wantsComputer) && room(id) && a.cash >= itemPrice(s, id) + 300;
+  const sale = s.sale.itemId;
+  const id = style.useSales && POSSESSION_PRIORITY.includes(sale) && wanted(sale)
+    ? sale
+    : POSSESSION_PRIORITY.find(wanted);
+  return id ? at(a, ITEMS[id].shop, 0, { type: 'buyItem', item: id }) : null;
+}
+
+function nextProperty(a: ActorState): PropertyId | null {
+  if (!realEstateUnlocked(a)) return null;
+  const cheapest = Object.values(PROPERTIES).filter(p => !a.properties.includes(p.id)).sort((x, y) => x.price - y.price)[0];
+  return cheapest && a.cash + a.savings >= cheapest.price + 2000 ? cheapest.id : null;
+}
+
+function bankingRule(a: ActorState): Action | null {
+  if (a.cash <= 1000 || nextProperty(a) !== null) return null;
+  return at(a, 'bank', 0, { type: 'deposit', amount: a.cash - 300 });
+}
+
+function realEstateRule(a: ActorState): Action | null {
+  const id = nextProperty(a);
+  if (!id) return null;
+  const price = PROPERTIES[id].price;
+  if (a.cash < price) return at(a, 'bank', 0, { type: 'withdraw', amount: price - a.cash });
+  return at(a, 'realty', 0, { type: 'buyProperty', property: id });
+}
+
+function happinessRule(s: GameState, a: ActorState, style: BotStyle): Action | null {
+  if (a.happiness >= s.settings.goals.happiness || a.relaxedThisWeek.length > 0) return null;
+  const kinds: RelaxKind[] = ['rest'];
+  if (style.varyRelax) {
+    if (ownsItem(a, 'tv')) kinds.push('tv');
+    if (ownsItem(a, 'stereo')) kinds.push('music');
+    if (ownsItem(a, 'tv') && ownsItem(a, 'vcr') && a.cash >= B.VIDEO_RENT_PRICE) kinds.push('video');
+  }
+  const placeOf = (k: RelaxKind): PlaceId => (k === 'video' ? 'video' : homePlace(a));
+  const feasible = kinds.filter(k => a.hoursLeft >= legsTo(a, placeOf(k)) + B.RELAX_HOURS);
+  feasible.sort((x, y) => a.relaxStreaks[x] - a.relaxStreaks[y] || B.RELAX_BASE[y] - B.RELAX_BASE[x]);
+  const kind = feasible[0];
+  return kind ? at(a, placeOf(kind), B.RELAX_HOURS, { type: 'relax', kind }) : null;
+}
+
+function workRule(a: ActorState): Action | null {
+  if (!a.job) return null;
+  const place = JOBS[a.job].place;
+  if (a.location === place) return a.hoursLeft >= 1 ? { type: 'work', hours: Math.min(8, a.hoursLeft) } : null;
+  return at(a, place, 1, { type: 'work', hours: 1 });
+}
+
+function foodRule(a: ActorState): Action | null {
+  if (a.ateThisWeek || a.groceries > 0) return null;
+  const fridgeCost = B.FRIDGE_CAPACITY_WEEKS * Math.round(B.GROCERY_WEEK_PRICE * (ownsItem(a, 'microwave') ? 1 - B.MICROWAVE_GROCERY_DISCOUNT : 1));
+  if (ownsItem(a, 'fridge') && a.cash >= fridgeCost) {
+    const buy = at(a, 'mart', 0, { type: 'buyGroceries', weeks: B.FRIDGE_CAPACITY_WEEKS });
+    if (buy) return buy;
+  }
+  return a.cash >= B.DINER_MEAL_PRICE ? at(a, 'diner', 1, { type: 'eatMeal' }) : null;
+}
+
+/** The next action the bot would take, or null when it is done for the week. */
+export function planNextAction(s: GameState, actorId: ActorId, style: BotStyle, rng: Rng, ctx: { steps: BotStep[] }): Action | null {
+  const a = getActor(s, actorId);
+  if (a.hoursLeft <= B.WEEK_HOURS * (1 - style.efficiency)) return null;
+  if (rng.chance(style.mistakeRate)) return null;
+  if (!a.botTrack) return null;
+  return foodRule(a)
+    ?? jobRule(s, a)
+    ?? educationRule(a, ctx)
+    ?? housingRule(a)
+    ?? possessionRule(s, a, style)
+    ?? bankingRule(a)
+    ?? realEstateRule(a)
+    ?? happinessRule(s, a, style)
+    ?? workRule(a);
+}
+
+/** Plays one week of actions for the actor. Does not call `endWeek`. */
+export function runBotWeek(state: GameState, actorId: ActorId, style: BotStyle): { state: GameState; steps: BotStep[]; illegal: number } {
+  let s = structuredClone(state);
+  const rng = new Rng(s.rngState);
+  const actor = getActor(s, actorId);
+  if (!actor.botTrack) actor.botTrack = rng.pick<Track>(['business', 'tech']);
+  const steps: BotStep[] = [];
+  let illegal = 0;
+  while (steps.length < MAX_ACTIONS) {
+    const action = planNextAction(s, actorId, style, rng, { steps });
+    if (!action) break;
+    const from = getActor(s, actorId).location;
+    s.rngState = rng.state;
+    const res = applyAction(s, actorId, action);
+    if (!res.ok) { illegal++; break; }
+    s = res.state;
+    rng.state = s.rngState;
+    steps.push({ action, messages: res.messages, ...(action.type === 'travel' ? { path: findPath(TOWN, from, action.to) } : {}) });
+  }
+  s.rngState = rng.state;
+  return { state: s, steps, illegal };
+}
+
+/** The rival's week, with the style for this game's difficulty. A no-op without a rival or outside play. */
+export function runRivalWeek(s: GameState): { state: GameState; steps: BotStep[] } {
+  if (!s.rival || s.phase !== 'playing') return { state: s, steps: [] };
+  const r = runBotWeek(s, 'rival', DIFFICULTY_STYLES[s.settings.difficulty]);
+  return { state: r.state, steps: r.steps };
+}
