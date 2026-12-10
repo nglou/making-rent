@@ -3,7 +3,9 @@ import { canEnroll } from '../../engine/education';
 import { COURSES } from '../../content/courses';
 import { MENU_BUILDERS, placeActions, type ActionOption } from '../../engine/placeActions';
 import { jobEligibility, wageOf } from '../../engine/career';
-import { homePlace } from '../../engine/actor';
+import { homePlace, ownsItem } from '../../engine/actor';
+import { itemPrice, pawnValue } from '../../engine/shopping';
+import { B } from '../../content/balance';
 import { JOBS } from '../../content/jobs';
 import { PLACES } from '../../content/places';
 import { ITEMS } from '../../content/items';
@@ -64,10 +66,35 @@ function collegePanel(_s: GameState, a: ActorState): HTMLElement {
         h('strong', {}, courseStatus(a, c.id)))));
 }
 
+function shopPanel(place: PlaceId) {
+  return (s: GameState, a: ActorState): HTMLElement =>
+    h('div', { class: 'info-panel shop' },
+      ...Object.values(ITEMS).filter((i) => i.shop === place).map((i) => {
+        const onSale = s.sale.itemId === i.id;
+        const owned = ownsItem(a, i.id);
+        return h('div', { class: onSale ? 'item-row sale' : 'item-row', 'data-item': i.id },
+          h('span', { class: owned ? 'check ok' : 'check' }, owned ? '✓' : ' '),
+          ` ${i.name}: ${money(itemPrice(s, i.id))}`,
+          onSale ? h('strong', {}, ` SALE ${Math.round(s.sale.pct * 100)}% off (was ${money(i.price)})`) : null);
+      }));
+}
+
+function pawnPanel(_s: GameState, a: ActorState): HTMLElement {
+  return h('div', { class: 'info-panel pawn' },
+    line(`The pawn shop buys your things at ${Math.round(B.PAWN_SELL_RATE * 100)}% of their price.`),
+    ...a.items.map((i) => h('div', { class: 'item-row', 'data-uid': String(i.uid) },
+      `${ITEMS[i.itemId].name}: ${money(pawnValue(i.itemId))}`)));
+}
+
 /** Later tasks add entries. A place with neither a menu nor a panel is closed. */
 export const INFO_PANELS: Partial<Record<PlaceId, (s: GameState, a: ActorState) => HTMLElement>> = {
   college: collegePanel,
   employment: employmentPanel,
+  furniture: shopPanel('furniture'),
+  computers: shopPanel('computers'),
+  wheels: shopPanel('wheels'),
+  mart: shopPanel('mart'),
+  pawn: pawnPanel,
   apt_room: homePanel('apt_room'),
   apt_studio: homePanel('apt_studio'),
   apt_flat: homePanel('apt_flat'),

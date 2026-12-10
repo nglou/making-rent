@@ -81,8 +81,16 @@ export const stepRent: Step = (s, a, _rng, msgs) => {
 /** 4. Property income: Task 15 fills this in. */
 export const stepPropertyIncome: Step = () => {};
 
-/** 5. Vehicle upkeep: Task 13 fills this in. */
-export const stepVehicleUpkeep: Step = () => {};
+/** 5. Vehicle upkeep: owned items with a weekly upkeep cost. */
+export const stepVehicleUpkeep: Step = (_s, a, _rng, msgs) => {
+  for (const i of a.items) {
+    const upkeep = ITEMS[i.itemId].upkeep;
+    if (upkeep) {
+      charge(a, upkeep);
+      msgs.push(`${ITEMS[i.itemId].name} upkeep: $${upkeep}`);
+    }
+  }
+};
 
 /** 6. Savings and loan interest: Task 15 fills this in. */
 export const stepInterest: Step = () => {};

@@ -245,3 +245,15 @@ describe('purity', () => {
     expect(a.state.rngState).not.toBe(s.rngState);
   });
 });
+
+describe('stepVehicleUpkeep', () => {
+  it('charges the upkeep of owned items that have one', () => {
+    const car = Object.values(ITEMS).find((i) => i.upkeep)!;
+    const base = fed({ cash: 100000 });
+    const withCar = structuredClone(base);
+    addItem(withCar.player, car.id);
+    const a = endWeek(base).state.player;
+    const b = endWeek(withCar).state.player;
+    expect(a.cash - b.cash).toBe(car.upkeep);
+  });
+});

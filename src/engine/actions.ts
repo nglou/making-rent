@@ -13,6 +13,7 @@ import './travel';
 import './career';
 import './food';
 import './education';
+import './shopping';
 
 export function applyAction(state: GameState, actorId: ActorId, action: Action): ActionResult {
   if (state.phase === 'won' || state.phase === 'lost') {

@@ -5,6 +5,7 @@ import { COURSES } from '../content/courses';
 import { APARTMENTS } from '../content/apartments';
 import { jobEligibility } from './career';
 import { JOBS } from '../content/jobs';
+import { ITEMS } from '../content/items';
 
 export interface ActionOption {
   label: string;
@@ -24,6 +25,12 @@ const ATTEND: MenuEntry = { label: 'Attend class', action: { type: 'attendClass'
 const homeMenu = (place: PlaceId) => (_s: GameState, a: ActorState): MenuEntry[] =>
   homePlace(a) === place && ownsItem(a, 'computer') ? [ATTEND] : [];
 
+/** One buy entry per item the shop stocks. */
+const shopMenu = (place: PlaceId): MenuEntry[] =>
+  Object.values(ITEMS).filter((i) => i.shop === place).map((i): MenuEntry => ({
+    label: `Buy ${i.name}`, action: { type: 'buyItem', item: i.id }, group: place === 'mart' ? 'Clothing & appliances' : 'Shop',
+  }));
+
 /** Place-specific menus. Later tasks add entries; places without one get only the generic job options. */
 export const MENU_BUILDERS: Partial<Record<PlaceId, (s: GameState, a: ActorState) => MenuEntry[]>> = {
   college: () => [
@@ -34,7 +41,19 @@ export const MENU_BUILDERS: Partial<Record<PlaceId, (s: GameState, a: ActorState
   ],
   ...Object.fromEntries(Object.values(APARTMENTS).map((apt) => [apt.place, homeMenu(apt.place)])),
   diner: () => [{ label: 'Eat meal', action: { type: 'eatMeal' }, group: 'Food' }],
+  furniture: () => shopMenu('furniture'),
+  computers: () => shopMenu('computers'),
+  wheels: () => shopMenu('wheels'),
+  pawn: (_s, a) => [
+    ...a.pawnStock.map((o, index): MenuEntry => ({
+      label: `Buy ${ITEMS[o.itemId].name} (pawned)`, action: { type: 'buyPawnItem', index }, group: 'For sale',
+    })),
+    ...a.items.map((i): MenuEntry => ({
+      label: `Sell ${ITEMS[i.itemId].name}`, action: { type: 'sellItem', uid: i.uid }, group: 'Sell',
+    })),
+  ],
   mart: (_s, a) => [
+    ...shopMenu('mart'),
     { label: 'Buy groceries (1 week)', action: { type: 'buyGroceries', weeks: 1 }, group: 'Food' },
     ...(ownsItem(a, 'fridge')
       ? [{ label: 'Buy groceries (4 weeks)', action: { type: 'buyGroceries', weeks: 4 } as Action, group: 'Food' }]
