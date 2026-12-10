@@ -8,8 +8,8 @@ import { ITEMS } from '../content/items';
 import { PROPERTIES } from '../content/properties';
 import type { ActorState, GameState, Goals } from './types';
 
-// These tests pin rent, wear and interest arithmetic, so random events are off here (events.test.ts covers them).
-vi.mock('../content/events', () => ({ EVENTS: [] }));
+// These tests pin rent, wear and interest arithmetic, so random events and theft are off here (events.test.ts covers them).
+vi.mock('./events', () => ({ rollEvent: () => null, rollTheft: () => null }));
 
 const player = (s: GameState): ActorState => s.player;
 
