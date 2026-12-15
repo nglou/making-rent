@@ -53,6 +53,14 @@ describe('placeActions', () => {
     expect(elsewhere.some((x) => x.action.type === 'work' || x.action.type === 'quitJob')).toBe(false);
   });
 
+  it('Quit job is alone in its own group, after Work and the Apply buttons', () => {
+    const opts = placeActions(at('diner', { job: 'dishwasher' }), 'player', 'diner');
+    const last = opts[opts.length - 1];
+    expect(last.action.type).toBe('quitJob');
+    expect(opts.filter((o) => o.group === last.group)).toHaveLength(1);
+    expect(opts.findIndex((o) => o.group === 'Jobs')).toBeLessThan(opts.length - 1);
+  });
+
   it('omits "all" when no hours are left', () => {
     const s = at('diner', { job: 'dishwasher', hoursLeft: 0 });
     const hours = placeActions(s, 'player', 'diner').flatMap((x) => (x.action.type === 'work' ? [x.action.hours] : []));

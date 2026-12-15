@@ -114,22 +114,24 @@ function measure(s: GameState, actorId: ActorId, action: Action, place: PlaceId)
 }
 
 function genericCandidates(s: GameState, a: ActorState, place: PlaceId): MenuEntry[] {
-  // Work (at your own workplace) comes before the Apply buttons.
+  // Work (at your own workplace) comes before the Apply buttons; Quit sits apart at the very end
+  // so it can't be hit by mistake next to a Work button.
   const out: MenuEntry[] = [];
-  if (a.job && JOBS[a.job].place === place) {
+  const atWorkplace = !!a.job && JOBS[a.job].place === place;
+  if (atWorkplace) {
     const amounts = [...WORK_CHOICES];
     if (a.hoursLeft > 0 && !amounts.includes(a.hoursLeft)) amounts.push(a.hoursLeft);
     for (const n of amounts) {
       const all = n === a.hoursLeft && !WORK_CHOICES.includes(n);
       out.push({ label: all ? `Work all ${n} hrs` : `Work ${n} hrs`, action: { type: 'work', hours: n }, group: 'Work' });
     }
-    out.push({ label: 'Quit job', action: { type: 'quitJob' }, group: 'Work' });
   }
   for (const job of Object.values(JOBS)) {
     if (place === 'employment' || job.place === place) {
       out.push({ label: `Apply: ${jobTitle(job)}, ${fmtMoney(job.wage)}/hr`, action: { type: 'applyJob', job: job.id }, group: 'Jobs' });
     }
   }
+  if (atWorkplace) out.push({ label: 'Quit job', action: { type: 'quitJob' }, group: 'Quit' });
   return out;
 }
 

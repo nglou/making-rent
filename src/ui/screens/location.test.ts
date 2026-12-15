@@ -54,6 +54,24 @@ describe('location screen', () => {
     expect(btn.title).toMatch(/enrolled/i);
   });
 
+  it('Quit job asks for confirmation before quitting', () => {
+    const cb = on();
+    const el = renderLocation(state({ location: 'diner', job: 'dishwasher' }), 'diner', cb);
+    const btn = el.querySelector('[data-type=quitJob]') as HTMLButtonElement;
+    expect(btn.classList.contains('danger')).toBe(true);
+    // Quit sits in the job panel, apart from the Work buttons; Leave sits in the title row.
+    expect(btn.closest('.info-panel.workplace')).not.toBeNull();
+    expect(el.querySelector('.location-actions [data-type=quitJob]')).toBeNull();
+    expect(el.querySelector('.place-title [data-action=leave]')).not.toBeNull();
+    const spy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    btn.click();
+    expect(cb.action).not.toHaveBeenCalled();
+    spy.mockReturnValue(true);
+    btn.click();
+    expect(cb.action).toHaveBeenCalledWith({ type: 'quitJob' });
+    spy.mockRestore();
+  });
+
   it('employment Apply buttons leave requirements to the job list (tooltip only)', () => {
     const el = renderLocation(state({ location: 'employment' }), 'employment', on());
     const btn = el.querySelector('[data-type=applyJob][data-job=line_cook]') as HTMLButtonElement;

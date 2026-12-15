@@ -32,12 +32,14 @@ function employmentPanel(s: GameState, a: ActorState): HTMLElement {
     }));
 }
 
-function workplacePanel(s: GameState, a: ActorState): HTMLElement {
+/** Your job here. The Quit button lives in this panel, well away from the Work buttons. */
+function workplacePanel(s: GameState, a: ActorState, quit: HTMLElement | null): HTMLElement {
   const job = JOBS[a.job!];
   return h('div', { class: 'info-panel workplace' },
     line(`Job: ${jobTitle(job)}`),
     line(`Wage: ${money(wageOf(a))}/hr`),
-    line(`Hours worked this week: ${a.workedThisWeek}`));
+    line(`Hours worked this week: ${a.workedThisWeek}`),
+    quit && h('div', { class: 'quit-slot' }, quit));
 }
 
 function homePanel(place: PlaceId) {
@@ -174,9 +176,14 @@ function optionButton(o: ActionOption, onAction: (a: Action) => void, showReason
   if (a.type === 'applyJob') extra['data-job'] = a.job;
   if (a.type === 'enroll') extra['data-course'] = a.course;
   if (!o.enabled && o.reason) extra.title = o.reason;
+  const quit = a.type === 'quitJob';
   return h('button', {
-    class: 'btn option', ...extra, disabled: !o.enabled,
-    onclick: () => { if (o.enabled) onAction(a); },
+    class: quit ? 'btn option danger' : 'btn option', ...extra, disabled: !o.enabled,
+    onclick: () => {
+      if (!o.enabled) return;
+      if (quit && !window.confirm('Quit your job? You will have to apply again to get one back.')) return;
+      onAction(a);
+    },
   }, o.label + suffix(o), showReason && !o.enabled && o.reason ? h('small', { class: 'reason' }, ` ${o.reason}`) : null);
 }
 
@@ -195,24 +202,28 @@ export function renderLocation(
   s: GameState, place: PlaceId, on: { action(a: Action): void; leave(): void },
 ): HTMLElement {
   const a = s.player;
+  const all = placeActions(s, 'player', place);
+  const quitOpt = all.find((o) => o.action.type === 'quitJob');
+  const options = all.filter((o) => o !== quitOpt);
   const panels: HTMLElement[] = [];
   const info = INFO_PANELS[place];
   if (info) panels.push(info(s, a));
-  if (a.job && JOBS[a.job].place === place) panels.push(workplacePanel(s, a));
-  const options = placeActions(s, 'player', place);
+  if (a.job && JOBS[a.job].place === place) panels.push(workplacePanel(s, a, quitOpt ? optionButton(quitOpt, on.action) : null));
   const closed = !MENU_BUILDERS[place] && panels.length === 0 && options.length === 0;
 
-  // Two columns on wide screens: what's here (info panels) beside what you can do (options).
+  // Leave sits at the top right on every screen. Two columns below: what's here (info panels,
+  // including Quit job) beside what you can do (options).
   return h('div', { class: 'location-view', 'data-place': place },
     headerCanvas(place),
-    h('h2', {}, PLACES[place].name),
+    h('div', { class: 'place-title' },
+      h('h2', {}, PLACES[place].name),
+      h('button', { class: 'btn', 'data-action': 'leave', onclick: () => on.leave() }, 'Leave')),
     h('div', { class: panels.length ? 'location-body' : 'location-body single' },
       panels.length > 0 && h('div', { class: 'location-info' }, ...panels),
       h('div', { class: 'location-actions' },
         closed && h('p', { class: 'closed' }, 'Closed for renovation — opening soon!'),
         // The employment panel already lists each job's missing requirements; don't repeat them on
         // the Apply buttons (the reason stays in the button's tooltip).
-        ...renderOptionGroups(options, on.action, (o) => !(place === 'employment' && o.action.type === 'applyJob')),
-        h('button', { class: 'btn', 'data-action': 'leave', onclick: () => on.leave() }, 'Leave'))),
+        ...renderOptionGroups(options, on.action, (o) => !(place === 'employment' && o.action.type === 'applyJob')))),
   );
 }

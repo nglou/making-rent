@@ -74,7 +74,10 @@ input[type=text], input[type=number] {
 .location-info .info-panel { margin-top: 0; }
 .option-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 12px; margin: 8px 0; }
 .option-group h3 { grid-column: 1 / -1; }
-.location-actions > .btn[data-action=leave] { margin-top: 12px; }
+.place-title { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.workplace .quit-slot { margin-top: 24px; }
+.workplace .quit-slot .btn { width: auto; }
+.btn.danger { color: var(--c-O, #f08a24); background: var(--c-K, #1b1626); border-color: var(--c-O, #f08a24); }
 /* Long lists inside info panels (jobs, courses, shop stock) flow into columns. */
 .info-panel.employment, .info-panel.college, .info-panel.shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 16px; }
 .closed { color: var(--c-L, #b8bcc8); }
