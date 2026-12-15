@@ -62,4 +62,12 @@ describe('save', () => {
     expect(a).toEqual(b);
     expect(a.ok).toBe(true);
   });
+
+  it('reports corrupt for valid JSON of the right version but the wrong shape', () => {
+    const store = memoryStore();
+    for (const state of [{}, { week: 'x', player: {}, phase: 'playing' }, { week: 1, player: null, phase: 'playing' }, { week: 1, player: {}, phase: 'nope' }]) {
+      store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state }));
+      expect(loadGame(store).kind).toBe('corrupt');
+    }
+  });
 });

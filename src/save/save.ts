@@ -1,8 +1,10 @@
-import type { GameState } from '../engine/types';
+import type { GameState, Phase } from '../engine/types';
 import type { KeyValueStore } from './storage';
 
 export const SAVE_KEY = 'making-rent/save';
 export const SAVE_VERSION = 1;
+
+const PHASES: readonly Phase[] = ['playing', 'won', 'lost', 'sandbox'];
 
 export type LoadResult =
   | { kind: 'none' }
@@ -41,6 +43,10 @@ export function loadGame(store: KeyValueStore | null): LoadResult {
   const e = env as { version?: unknown; state?: unknown };
   if (e.version !== SAVE_VERSION) return { kind: 'incompatible', version: e.version };
   if (typeof e.state !== 'object' || e.state === null) return { kind: 'corrupt' };
+  const st = e.state as Partial<Record<keyof GameState, unknown>>;
+  const shaped = typeof st.week === 'number' && typeof st.player === 'object' && st.player !== null
+    && (PHASES as readonly unknown[]).includes(st.phase);
+  if (!shaped) return { kind: 'corrupt' };
   return { kind: 'ok', state: e.state as GameState };
 }
 

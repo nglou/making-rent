@@ -49,6 +49,31 @@ describe('menu bar in the game', () => {
     expect(root.querySelector('.town')).not.toBeNull();
   });
 
+  it('New Game with saving off asks, and stays put on Cancel', () => {
+    const { app, root, click } = setup(null);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    click('menu-game');
+    click('menu-new-game');
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(app.state).not.toBeNull();
+    expect(root.querySelector('.new-game')).toBeNull();
+  });
+
+  it('Quit asks when a save has failed', () => {
+    const store = memoryStore();
+    const { app, root, click } = setup(store);
+    store.setItem = () => { throw new Error('full'); };
+    app.state!.week += 0;
+    app.showTown();
+    (app as unknown as { persist(): void }).persist();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    click('menu-game');
+    click('menu-quit');
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(app.state).not.toBeNull();
+    expect(root.querySelector('.town')).not.toBeNull();
+  });
+
   it('New Game asks first, then opens the new-game screen', () => {
     const { root, click } = setup();
     vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
@@ -107,6 +132,13 @@ describe('keyboard shortcuts', () => {
     key('g', { altKey: true });
     expect(root.querySelector('[data-menu="game"]')!.classList.contains('open')).toBe(true);
     key('Escape');
+    expect(root.querySelector('.menu-group.open')).toBeNull();
+  });
+
+  it('Alt+G does not open a menu under an open modal', () => {
+    const { root, key } = setup();
+    key('s');
+    key('g', { altKey: true });
     expect(root.querySelector('.menu-group.open')).toBeNull();
   });
 

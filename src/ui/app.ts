@@ -67,7 +67,7 @@ export class App {
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
     const accel: Record<string, MenuId> = { g: 'game', v: 'view', h: 'help' };
     const k = e.key.toLowerCase();
-    if (e.altKey && accel[k]) { e.preventDefault(); this.menu.open(accel[k]); return; }
+    if (e.altKey && accel[k] && this.modals.length === 0) { e.preventDefault(); this.menu.open(accel[k]); return; }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape') {
       if (this.menu.isOpen()) this.menu.close();
@@ -123,7 +123,7 @@ export class App {
 
   quitToMenu(): void {
     if (this.busy) return;
-    if (!this.store && !window.confirm("Saving is off in this browser, so this game will be lost. Quit anyway?")) return;
+    if ((!this.store || !this.saveOk) && !window.confirm('This game is not saved, so it will be lost. Quit anyway?')) return;
     this.state = null;
     this.log = [];
     this.showTitle();
@@ -131,7 +131,9 @@ export class App {
 
   newGameFromMenu(): void {
     if (this.busy) return;
-    if (this.store && !window.confirm('Starting a new game will replace your saved game. Continue?')) return;
+    if (!this.store || !this.saveOk) {
+      if (!window.confirm('This game is not saved, so it will be lost. Start a new game anyway?')) return;
+    } else if (!window.confirm('Starting a new game will replace your saved game. Continue?')) return;
     this.state = null;
     this.log = [];
     this.showNewGame();
