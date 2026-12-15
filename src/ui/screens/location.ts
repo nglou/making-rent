@@ -1,5 +1,5 @@
 import type { Action, ActorState, CourseId, GameState, PlaceId } from '../../engine/types';
-import { canEnroll } from '../../engine/education';
+import { openCourses } from '../../engine/education';
 import { COURSES } from '../../content/courses';
 import { MENU_BUILDERS, placeActions, type ActionOption } from '../../engine/placeActions';
 import { jobEligibility, wageOf } from '../../engine/career';
@@ -67,18 +67,16 @@ function videoPanel(): HTMLElement {
     line(`Rent a video for ${money(B.VIDEO_RENT_PRICE)}. You need a TV and a VCR.`));
 }
 
+/** Status of an open course (see openCourses): in progress or available. */
 function courseStatus(a: ActorState, id: CourseId): string {
-  const c = COURSES[id];
-  if (a.completedCourses.includes(id)) return 'done';
-  if (a.enrolled === id) return `enrolled ${a.sessionsDone}/${c.sessions}`;
-  // Another enrolment doesn't make a course "locked"; only missing prerequisites do.
-  const why = canEnroll({ ...a, enrolled: null }, id);
-  return why ? `locked: ${why}` : 'available';
+  return a.enrolled === id ? `enrolled ${a.sessionsDone}/${COURSES[id].sessions}` : 'available';
 }
 
 function collegePanel(_s: GameState, a: ActorState): HTMLElement {
+  const open = openCourses(a);
+  if (!open.length) return h('div', { class: 'info-panel college' }, line("You've completed every course."));
   return h('div', { class: 'info-panel college' },
-    ...Object.values(COURSES).map((c) =>
+    ...open.map((id) => COURSES[id]).map((c) =>
       h('div', { class: 'course-row', 'data-course': c.id },
         `${c.name} (${money(c.cost)}, ${c.sessions} sessions, +${c.points} edu): `,
         h('strong', {}, courseStatus(a, c.id)))));
@@ -174,6 +172,7 @@ function optionButton(o: ActionOption, onAction: (a: Action) => void): HTMLEleme
   const a = o.action;
   const extra: Record<string, unknown> = { 'data-type': a.type };
   if (a.type === 'applyJob') extra['data-job'] = a.job;
+  if (a.type === 'enroll') extra['data-course'] = a.course;
   return h('button', {
     class: 'btn option', ...extra, disabled: !o.enabled,
     onclick: () => { if (o.enabled) onAction(a); },

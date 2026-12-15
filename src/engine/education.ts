@@ -15,6 +15,12 @@ export function canEnroll(a: ActorState, id: CourseId): string | null {
   return null;
 }
 
+/** Courses the actor can take next: not completed, every prerequisite completed. */
+export function openCourses(a: ActorState): CourseId[] {
+  return (Object.keys(COURSES) as CourseId[]).filter((id) =>
+    !a.completedCourses.includes(id) && COURSES[id].prereqs.every((p) => a.completedCourses.includes(p)));
+}
+
 /** Sessions still to attend in the current course (0 when not enrolled). */
 export function sessionsLeft(a: ActorState): number {
   return a.enrolled ? COURSES[a.enrolled].sessions - a.sessionsDone : 0;

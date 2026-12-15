@@ -4,6 +4,7 @@ import { getActor, homePlace, ownsItem } from './actor';
 import { COURSES } from '../content/courses';
 import { APARTMENTS } from '../content/apartments';
 import { jobEligibility } from './career';
+import { openCourses } from './education';
 import { JOBS, jobTitle } from '../content/jobs';
 import { ITEMS } from '../content/items';
 import { PROPERTIES } from '../content/properties';
@@ -39,9 +40,10 @@ const shopMenu = (place: PlaceId): MenuEntry[] =>
 
 /** Place-specific menus. Later tasks add entries; places without one get only the generic job options. */
 export const MENU_BUILDERS: Partial<Record<PlaceId, (s: GameState, a: ActorState) => MenuEntry[]>> = {
-  college: () => [
-    ...Object.values(COURSES).map((c): MenuEntry => ({
-      label: `Enroll: ${c.name}`, action: { type: 'enroll', course: c.id }, group: 'Courses',
+  // Only the next step on each ladder: completed and still-locked courses stay off the list.
+  college: (_s, a) => [
+    ...openCourses(a).map((id): MenuEntry => ({
+      label: `Enroll: ${COURSES[id].name}`, action: { type: 'enroll', course: id }, group: 'Courses',
     })),
     ATTEND,
   ],

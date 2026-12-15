@@ -4,7 +4,7 @@ import { renderLocation, INFO_PANELS } from './location';
 import { MENU_BUILDERS } from '../../engine/placeActions';
 import { PLACES } from '../../content/places';
 import { COURSES } from '../../content/courses';
-import type { PlaceId } from '../../engine/types';
+import type { CourseId, PlaceId } from '../../engine/types';
 import { newTestGame, setPlayer } from '../../engine/testkit';
 import { money } from '../hud';
 import { B } from '../../content/balance';
@@ -78,21 +78,36 @@ describe('location screen', () => {
     expect(el.textContent).toContain('Closed for renovation');
   });
 
-  it('college lists courses with status and offers enrolment', () => {
-    const el = renderLocation(state({ location: 'college', completedCourses: ['ged'] }), 'college', on());
+  it('college lists only the next courses: completed and locked ones are hidden', () => {
+    const done: CourseId[] = ['ged'];
+    const el = renderLocation(state({ location: 'college', completedCourses: done }), 'college', on());
     expect(el.textContent).not.toContain('Closed');
-    expect(el.querySelector(`[data-course=ged]`)!.textContent).toContain('done');
-    expect(el.querySelector(`[data-course=food_safety]`)!.textContent).toContain('available');
-    const locked = el.querySelector(`[data-course=restaurant_mgmt]`)!.textContent!;
-    expect(locked).toContain('locked');
-    expect(locked).toContain(COURSES.food_safety.name);
-    expect(el.querySelector('[data-type=enroll]')).not.toBeNull();
+    for (const c of Object.values(COURSES)) {
+      const open = !done.includes(c.id) && c.prereqs.every((p) => done.includes(p));
+      const row = el.querySelector(`[data-course=${c.id}]`);
+      const btn = el.querySelector(`[data-type=enroll][data-course=${c.id}]`);
+      if (open) {
+        expect(row!.textContent).toContain('available');
+        expect(btn).not.toBeNull();
+      } else {
+        expect(row).toBeNull();
+        expect(btn).toBeNull();
+      }
+    }
+  });
+
+  it('college says so when every course is done', () => {
+    const all = Object.keys(COURSES) as CourseId[];
+    const el = renderLocation(state({ location: 'college', completedCourses: all }), 'college', on());
+    expect(el.querySelectorAll('.course-row').length).toBe(0);
+    expect(el.querySelector('[data-type=enroll]')).toBeNull();
+    expect(el.textContent).toContain('completed every course');
   });
 
   it('college panel shows progress for the enrolled course and ged available at start', () => {
     const fresh = renderLocation(state({ location: 'college' }), 'college', on());
     expect(fresh.querySelector('[data-course=ged]')!.textContent).toContain('available');
-    expect(fresh.querySelector('[data-course=bookkeeping]')!.textContent).toContain('locked');
+    expect(fresh.querySelector('[data-course=bookkeeping]')).toBeNull();
     const el = renderLocation(
       state({ location: 'college', enrolled: 'ged', sessionsDone: 1 }), 'college', on());
     expect(el.querySelector('[data-course=ged]')!.textContent).toContain(`enrolled 1/${COURSES.ged.sessions}`);

@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { newTestGame, setPlayer, act, fail } from './testkit';
 import { applyAction } from './actions';
-import { canEnroll, sessionsLeft } from './education';
+import { canEnroll, openCourses, sessionsLeft } from './education';
 import { jobEligibility } from './career';
 import { placeActions } from './placeActions';
 import { homePlace, eduPoints } from './actor';
 import { COURSES } from '../content/courses';
 import { APARTMENTS } from '../content/apartments';
 import { B } from '../content/balance';
-import type { GameState } from './types';
+import type { CourseId, GameState } from './types';
 
 const ged = COURSES.ged;
 const atCollege = (patch = {}) => setPlayer(newTestGame(), { location: 'college', cash: 100000, ...patch });
@@ -119,11 +119,17 @@ describe('attendClass', () => {
 });
 
 describe('menus', () => {
-  it('college offers an enroll option per course and attendClass', () => {
-    const s = atCollege();
+  it('college offers enroll only for open courses (prereqs met, not completed) and attendClass', () => {
+    const done: CourseId[] = ['ged'];
+    const s = atCollege({ completedCourses: done });
     const opts = placeActions(s, 'player', 'college');
+    const open = openCourses(s.player);
+    expect(open.length).toBeGreaterThan(0);
     for (const c of Object.values(COURSES)) {
-      expect(opts.some((o) => o.action.type === 'enroll' && o.action.course === c.id)).toBe(true);
+      const offered = opts.some((o) => o.action.type === 'enroll' && o.action.course === c.id);
+      const isOpen = !done.includes(c.id) && c.prereqs.every((p) => done.includes(p));
+      expect(offered).toBe(isOpen);
+      expect(open.includes(c.id)).toBe(isOpen);
     }
     expect(opts.some((o) => o.action.type === 'attendClass')).toBe(true);
   });
