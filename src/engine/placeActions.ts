@@ -4,7 +4,7 @@ import { getActor, homePlace, ownsItem } from './actor';
 import { COURSES } from '../content/courses';
 import { APARTMENTS } from '../content/apartments';
 import { jobEligibility } from './career';
-import { JOBS } from '../content/jobs';
+import { JOBS, jobTitle } from '../content/jobs';
 import { ITEMS } from '../content/items';
 import { PROPERTIES } from '../content/properties';
 
@@ -114,7 +114,7 @@ function genericCandidates(s: GameState, a: ActorState, place: PlaceId): MenuEnt
   const out: MenuEntry[] = [];
   for (const job of Object.values(JOBS)) {
     if (place === 'employment' || job.place === place) {
-      out.push({ label: `Apply: ${job.name}`, action: { type: 'applyJob', job: job.id }, group: 'Jobs' });
+      out.push({ label: `Apply: ${jobTitle(job)}`, action: { type: 'applyJob', job: job.id }, group: 'Jobs' });
     }
   }
   if (a.job && JOBS[a.job].place === place) {

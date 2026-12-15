@@ -3,7 +3,7 @@ import { needHours, needPlace } from './guards';
 import { dressLevel, ownsItem } from './actor';
 import type { ActorState, JobId } from './types';
 import { B } from '../content/balance';
-import { JOBS } from '../content/jobs';
+import { JOBS, jobTitle } from '../content/jobs';
 import { COURSES } from '../content/courses';
 import { ITEMS } from '../content/items';
 
@@ -46,7 +46,7 @@ registerHandlers({
     a.job = action.job;
     a.wageMultiplier = 1;
     a.headhunter = null;
-    return [`You're hired as ${job.name}!`];
+    return [`You're hired as ${jobTitle(job)}!`];
   },
 
   work(_s, a, action) {

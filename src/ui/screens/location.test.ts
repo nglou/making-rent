@@ -37,6 +37,15 @@ describe('location screen', () => {
     expect(el.textContent).toContain('✗');
   });
 
+  it('employment rows and Apply buttons name each employer', () => {
+    const el = renderLocation(state({ location: 'employment' }), 'employment', on());
+    for (const j of Object.values(JOBS)) {
+      const employer = PLACES[j.place].name;
+      expect(el.querySelector(`.job-row[data-job=${j.id}]`)!.textContent).toContain(employer);
+      expect(el.querySelector(`[data-type=applyJob][data-job=${j.id}]`)!.textContent).toContain(employer);
+    }
+  });
+
   it('disabled buttons are disabled and show the reason', () => {
     const el = renderLocation(state({ location: 'employment' }), 'employment', on());
     const btn = el.querySelector('[data-type=applyJob][data-job=line_cook]') as HTMLButtonElement;

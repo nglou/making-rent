@@ -1,7 +1,7 @@
 import type { GameState } from '../../engine/types';
 import { netWorth, measureGoals } from '../../engine/goals';
 import { RIVAL_NAME } from '../../content/characters';
-import { JOBS } from '../../content/jobs';
+import { JOBS, jobTitle } from '../../content/jobs';
 import { APARTMENTS } from '../../content/apartments';
 import { h } from '../dom';
 import { money } from '../hud';
@@ -33,7 +33,7 @@ export function renderRetirement(s: GameState, onTitle: () => void): HTMLElement
     h('h1', {}, `${a.name} retires`),
     row('Weeks played', String(s.week - 1)),
     row('Net worth', money(netWorth(a))),
-    row('Job', a.job ? JOBS[a.job].name : 'No job'),
+    row('Job', a.job ? jobTitle(JOBS[a.job]) : 'No job'),
     row('Education', String(measureGoals(a).education)),
     row('Home', APARTMENTS[a.apartment].name),
     btn('to-title', 'Back to title', onTitle));

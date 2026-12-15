@@ -1,6 +1,6 @@
 import type { GameState } from '../../engine/types';
 import { measureGoals } from '../../engine/goals';
-import { JOBS } from '../../content/jobs';
+import { JOBS, jobTitle } from '../../content/jobs';
 import { COURSES } from '../../content/courses';
 import { APARTMENTS } from '../../content/apartments';
 import { ITEMS } from '../../content/items';
@@ -29,7 +29,7 @@ export function renderStatus(s: GameState, onClose: () => void): HTMLElement {
     row('Happiness', `${m.happiness} / ${g.happiness}`),
     row('Education', `${m.education} / ${g.education}`),
     row('Career', `${m.career} / ${g.career}`),
-    row('Job', job ? `${job.name}, ${money(Math.round(job.wage * a.wageMultiplier))}/hr` : 'No job'),
+    row('Job', job ? `${jobTitle(job)}, ${money(Math.round(job.wage * a.wageMultiplier))}/hr` : 'No job'),
     row('Courses', list(a.completedCourses.map((c) => COURSES[c].name))),
     row('Home', `${apt.name}, ${money(apt.rent)} rent`),
     row('Possessions', list(items)),
@@ -43,7 +43,7 @@ export function renderStatus(s: GameState, onClose: () => void): HTMLElement {
       row('Happiness', `${rm.happiness} / ${g.happiness}`),
       row('Education', `${rm.education} / ${g.education}`),
       row('Career', `${rm.career} / ${g.career}`),
-      row('Job', rjob ? rjob.name : 'No job'),
+      row('Job', rjob ? jobTitle(rjob) : 'No job'),
     ),
     h('button', { class: 'btn', 'data-action': 'close', onclick: () => onClose() }, 'Close'),
   );

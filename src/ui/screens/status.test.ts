@@ -4,6 +4,7 @@ import { renderStatus } from './status';
 import { money } from '../hud';
 import { newTestGame, setPlayer } from '../../engine/testkit';
 import { JOBS } from '../../content/jobs';
+import { PLACES } from '../../content/places';
 import { measureGoals } from '../../engine/goals';
 
 describe('status screen', () => {
@@ -11,6 +12,7 @@ describe('status screen', () => {
     const s = setPlayer(newTestGame(), { job: 'dishwasher', cash: 500 });
     const t = renderStatus(s, () => {}).textContent!;
     expect(t).toContain(JOBS.dishwasher.name);
+    expect(t).toContain(PLACES[JOBS.dishwasher.place].name);
     expect(t).toContain(money(JOBS.dishwasher.wage));
     const m = measureGoals(s.player);
     const g = s.settings.goals;

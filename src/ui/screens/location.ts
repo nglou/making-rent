@@ -6,7 +6,7 @@ import { jobEligibility, wageOf } from '../../engine/career';
 import { homePlace, ownsItem } from '../../engine/actor';
 import { itemPrice, pawnValue } from '../../engine/shopping';
 import { B } from '../../content/balance';
-import { JOBS } from '../../content/jobs';
+import { JOBS, jobTitle } from '../../content/jobs';
 import { PLACES } from '../../content/places';
 import { ITEMS } from '../../content/items';
 import { APARTMENTS } from '../../content/apartments';
@@ -27,7 +27,7 @@ function employmentPanel(s: GameState, a: ActorState): HTMLElement {
       const el = jobEligibility(a, j.id, s.week);
       return h('div', { class: 'job-row', 'data-job': j.id },
         h('span', { class: el.ok ? 'check ok' : 'check no' }, el.ok ? '✓' : '✗'),
-        ` ${j.name} (rank ${j.rank}) ${money(j.wage)}/hr`,
+        ` ${jobTitle(j)} (rank ${j.rank}) ${money(j.wage)}/hr`,
         ...el.missing.map((m) => h('div', { class: 'small' }, `✗ ${m}`)));
     }));
 }
@@ -35,7 +35,7 @@ function employmentPanel(s: GameState, a: ActorState): HTMLElement {
 function workplacePanel(s: GameState, a: ActorState): HTMLElement {
   const job = JOBS[a.job!];
   return h('div', { class: 'info-panel workplace' },
-    line(`Job: ${job.name}`),
+    line(`Job: ${jobTitle(job)}`),
     line(`Wage: ${money(wageOf(a))}/hr`),
     line(`Hours worked this week: ${a.workedThisWeek}`));
 }

@@ -1,4 +1,8 @@
 import type { Job, JobId } from '../engine/types';
+import { PLACES } from './places';
+
+/** "Dishwasher at Spud's Diner": a job with its employer. */
+export const jobTitle = (j: Job): string => `${j.name} at ${PLACES[j.place].name}`;
 
 export const JOBS: Record<JobId, Job> = {
   dishwasher: { id: 'dishwasher', name: 'Dishwasher', place: 'diner', track: 'service', rank: 1, wage: 5, courses: [], experience: 0, dress: 1 },
