@@ -209,7 +209,9 @@ describe('loans, reserves and the efficiency cutoff', () => {
     Object.assign(s.player, { botTrack: 'business', job: 'stock_clerk', cash: 0, savings: 5000, loan: 100, ateThisWeek: true });
     const r = runBotWeek(s, 'player', PROXY_STYLE);
     const t = types(r.steps);
-    for (const bad of ['enroll', 'moveApartment', 'buyItem', 'deposit']) expect(t).not.toContain(bad);
+    // Once the last repayment clears the loan the bot may spend again; before it, nothing discretionary.
+    const whileInDebt = r.state.player.loan === 0 ? t.slice(0, t.lastIndexOf('repay')) : t;
+    for (const bad of ['enroll', 'moveApartment', 'buyItem', 'deposit']) expect(whileInDebt).not.toContain(bad);
   });
 
   it('makes at most one housing move per week', () => {

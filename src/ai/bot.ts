@@ -21,8 +21,8 @@ import { TOWN } from '../map/townMap';
 export interface BotStyle { efficiency: number; mistakeRate: number; varyRelax: boolean; useSales: boolean }
 
 export const DIFFICULTY_STYLES: Record<Difficulty, BotStyle> = {
-  easy: { efficiency: 0.6, mistakeRate: 0.15, varyRelax: false, useSales: false },
-  normal: { efficiency: 0.74, mistakeRate: 0.08, varyRelax: true, useSales: false },
+  easy: { efficiency: 0.55, mistakeRate: 0.15, varyRelax: false, useSales: false },
+  normal: { efficiency: 0.7, mistakeRate: 0.08, varyRelax: true, useSales: false },
   hard: { efficiency: 0.95, mistakeRate: 0.01, varyRelax: true, useSales: true },
 };
 /** A good-player stand-in for balance checks. */
