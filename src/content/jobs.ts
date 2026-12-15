@@ -5,7 +5,7 @@ import { PLACES } from './places';
 export const jobTitle = (j: Job): string => `${j.name} at ${PLACES[j.place].name}`;
 
 export const JOBS: Record<JobId, Job> = {
-  dishwasher: { id: 'dishwasher', name: 'Dishwasher', place: 'diner', track: 'service', rank: 1, wage: 5, courses: [], experience: 0, dress: 1 },
+  dishwasher: { id: 'dishwasher', name: 'Dishwasher', place: 'diner', track: 'service', rank: 1, wage: 5, courses: [], experience: 0, dress: 0 },
   line_cook: { id: 'line_cook', name: 'Line Cook', place: 'diner', track: 'service', rank: 2, wage: 8, courses: ['food_safety'], experience: 80, dress: 1 },
   shift_manager: { id: 'shift_manager', name: 'Shift Manager', place: 'diner', track: 'service', rank: 3, wage: 12, courses: ['food_safety'], experience: 200, dress: 2 },
   restaurant_manager: { id: 'restaurant_manager', name: 'Restaurant Manager', place: 'diner', track: 'service', rank: 4, wage: 18, courses: ['restaurant_mgmt'], experience: 400, dress: 2 },

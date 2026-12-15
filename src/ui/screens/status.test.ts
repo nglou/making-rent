@@ -22,6 +22,14 @@ describe('status screen', () => {
     expect(t).toContain(`${m.education} / ${g.education}`);
     expect(t).toContain(`${m.career} / ${g.career}`);
   });
+  it('shows measured values without targets in sandbox', () => {
+    const s = { ...setPlayer(newTestGame(), { cash: 500 }), phase: 'sandbox' as const };
+    const t = renderStatus(s, () => {}).textContent!;
+    const m = measureGoals(s.player);
+    expect(t).not.toContain(` / ${money(s.settings.goals.wealth)}`);
+    expect(t).not.toContain(` / ${s.settings.goals.education}`);
+    expect(t).toContain(money(m.wealth));
+  });
   it('shows none for no job and calls onClose', () => {
     const onClose = vi.fn();
     const el = renderStatus(newTestGame(), onClose);

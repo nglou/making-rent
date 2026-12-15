@@ -7,6 +7,7 @@ import { ITEMS } from '../../content/items';
 import { PROPERTIES } from '../../content/properties';
 import { h } from '../dom';
 import { money, rentLabel } from '../hud';
+import { wageOf } from '../../engine/career';
 import { ownsItem } from '../../engine/actor';
 import { B } from '../../content/balance';
 import type { ActorState } from '../../engine/types';
@@ -28,6 +29,8 @@ export function renderStatus(s: GameState, onClose: () => void): HTMLElement {
   const a = s.player;
   const m = measureGoals(a);
   const g = s.settings.goals;
+  const sandbox = s.phase === 'sandbox';
+  const vs = (v: string, target: string) => (sandbox ? v : `${v} / ${target}`);
   const job = a.job ? JOBS[a.job] : null;
   const apt = APARTMENTS[a.apartment];
   const items = a.items.map((i) =>
@@ -41,11 +44,11 @@ export function renderStatus(s: GameState, onClose: () => void): HTMLElement {
     // Side by side on wide screens: your details, then the rival's progress.
     h('div', { class: 'status-cols' },
       h('div', { class: 'status-player' },
-        row('Wealth', `${money(m.wealth)} / ${money(g.wealth)}`),
-        row('Happiness', `${m.happiness} / ${g.happiness}`),
-        row('Education', `${m.education} / ${g.education}`),
-        row('Career', `${m.career} / ${g.career}`),
-        row('Job', job ? `${jobTitle(job)}, ${money(Math.round(job.wage * a.wageMultiplier))}/hr` : 'No job'),
+        row('Wealth', vs(money(m.wealth), money(g.wealth))),
+        row('Happiness', vs(`${m.happiness}`, `${g.happiness}`)),
+        row('Education', vs(`${m.education}`, `${g.education}`)),
+        row('Career', vs(`${m.career}`, `${g.career}`)),
+        row('Job', job ? `${jobTitle(job)}, ${money(wageOf(a))}/hr` : 'No job'),
         row('Courses', list(a.completedCourses.map((c) => COURSES[c].name))),
         row('Food', foodLine(a)),
         row('Home', `${apt.name}, rent ${rentLabel(apt.rent)}`),

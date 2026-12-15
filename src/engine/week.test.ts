@@ -272,6 +272,11 @@ describe('stepPropertyIncome', () => {
     const vacant = endWeek(fed({ ...base, properties: ['duplex'], vacantThisWeek: ['duplex'] })).state.player;
     expect(vacant.cash).toBe(none.cash - d.upkeep);
   });
+  it('reports property upkeep in the week report', () => {
+    const d = PROPERTIES.duplex;
+    const r = endWeek(fed({ ...base, properties: ['duplex'] }));
+    expect(r.report.player.join('\n')).toContain(`${d.name} upkeep: $${d.upkeep}`);
+  });
 });
 
 describe('stepInterest', () => {

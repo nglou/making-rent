@@ -145,7 +145,8 @@ describe('earmarked cash and job-required items', () => {
     const price = ITEMS.casual_clothes.price;
     for (const [cash, savings] of [[price, 0], [0, price + 10]]) {
       const s = fresh();
-      Object.assign(s.player, { botTrack: 'business', job: null, items: [], cash, savings, ateThisWeek: true });
+      // Rank-1 Dishwasher (no dress code) so the only way up is the dress-1 Store Supervisor job.
+      Object.assign(s.player, { botTrack: 'business', job: 'dishwasher', completedCourses: ['ged'], experience: { service: 0, business: 80, tech: 0 }, items: [], cash, savings, ateThisWeek: true });
       const r = runBotWeek(s, 'player', PROXY_STYLE);
       const t = types(r.steps);
       expect(r.illegal).toBe(0);

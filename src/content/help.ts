@@ -9,7 +9,7 @@ const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 export const HOW_TO_PLAY: { title: string; body: string }[] = [
   { title: 'Your week', body: `Every week has ${B.WEEK_HOURS} hours. Walking, working, studying and relaxing all use them. Press End Week when you're done, ideally at home.` },
   { title: 'Food', body: `Eat once a week: a meal at ${PLACES.diner.name} or groceries from ${PLACES.mart.name}. Skip it and you start next week hungry, with ${B.HUNGRY_HOURS_PENALTY} fewer hours and less happiness.` },
-  { title: 'Rent', body: `Rent is taken automatically every ${B.RENT_PERIOD_WEEKS} weeks. Miss it and you pay a ${money(B.LATE_FEE)} late fee; miss it again and you're evicted. ${PLACES.rentals.name} moves you to a better place.` },
+  { title: 'Rent', body: `Rent is taken automatically every ${B.RENT_PERIOD_WEEKS} weeks. Miss it and you pay a ${money(B.LATE_FEE)} late fee; miss it again and you're evicted to the cheapest room (if you're already there, the rent goes onto your loan). ${PLACES.rentals.name} moves you to a better place.` },
   { title: 'Jobs', body: `Apply at ${PLACES.employment.name} or at the workplace itself. Each job needs certain courses, hours of experience on its ladder (service, business or tech), and clothes that are smart enough.` },
   { title: 'Education', body: `Enroll at ${PLACES.college.name}, then attend classes of ${B.CLASS_SESSION_HOURS} hours each. With a home computer you can study at home.` },
   { title: 'Money', body: `${PLACES.bank.name} pays interest on savings and lends money (loans cost interest and happiness). Once your net worth reaches ${money(B.REAL_ESTATE_UNLOCK_NET_WORTH)}, ${PLACES.realty.name} sells properties that pay rent every week.` },
@@ -50,5 +50,5 @@ export const KEYBOARD_HELP: [string, string][] = [
 export const ABOUT_TEXT = [
   'Making Rent: a 90s-flavoured life sim. Pay the rent, climb the ladder, beat the rival.',
   'The town, characters, names, text and art are all original.',
-  'Your game saves itself in this browser after every action.',
+  'Your game saves itself in this browser after every action, when the browser allows it.',
 ];

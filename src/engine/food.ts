@@ -12,10 +12,10 @@ export function groceryPrice(a: ActorState): number {
 
 registerHandlers({
   eatMeal(_s, a) {
-    const err = needPlace(a, 'diner') ?? needHours(a, 1) ?? needCash(a, B.DINER_MEAL_PRICE);
+    const err = needPlace(a, 'diner') ?? needHours(a, B.MEAL_HOURS) ?? needCash(a, B.DINER_MEAL_PRICE);
     if (err) return err;
     a.cash -= B.DINER_MEAL_PRICE;
-    a.hoursLeft -= 1;
+    a.hoursLeft -= B.MEAL_HOURS;
     a.ateThisWeek = true;
     return [`You ate a meal at the diner ($${B.DINER_MEAL_PRICE})`];
   },

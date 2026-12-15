@@ -39,13 +39,13 @@ Open **`dist/index.html`** by double-clicking it. It runs from disk in any moder
 
 - Pick a goal preset (Short, Normal or Long) or set your own targets for wealth, happiness, education and career, then start a new game.
 - Click a building to walk there. Walking, working, studying and relaxing all spend your 60 hours for the week.
-- Eat at the diner or buy groceries, apply for jobs at Hire Ground Employment, enrol in classes at the college (or study at home with a computer), shop for furniture, computers and wheels, buy and sell at the pawn shop, move apartments or pay rent early at Sunrise Rentals, and bank, borrow and buy property at First Fidelity Bank.
+- Eat at the diner or buy groceries, apply for jobs at Hire Ground Employment, enrol in classes at the college (or study at home with a computer), shop for furniture, computers and wheels, buy and sell at the pawn shop, move apartments or pay rent early at Sunrise Rentals, bank and borrow at First Fidelity Bank, and buy property at Metro Realty.
 - Press **End Week** to pay rent and see the week summary: random events (raises, layoffs, flu, windfalls, repair bills), burglaries in unsafe apartments, and your rival's week. Missing rent risks eviction.
-- Your rival, Chip Malone, races you to their own goals. Reach yours first to win, then **Retire** or **Keep living** in sandbox mode.
+- Your rival, Chip Malone, races you to their own goals. Pick the rival difficulty (Easy, Normal or Hard) on the new-game screen. Reach yours first to win, then **Retire** or **Keep living** in sandbox mode.
 - A Game / View / Help menu bar runs along the top: quit to the main menu, start a new game, open Status, or read **Help > How to Play**. Keyboard shortcuts: Esc, S (Status), F1 (How to Play), Alt+G / Alt+V / Alt+H (open the menus).
 - The game saves automatically. Use **Continue** on the title screen to resume.
 
-**Saves** live in your browser's `localStorage` (key `making-rent/save`), so they are per browser and per file location. Clearing site data erases them. If the browser blocks storage, the game is still playable but will not save.
+**Saves** live in your browser's `localStorage` (key `making-rent/save`), so they are per browser (some browsers also keep separate saves for each file location). Clearing site data erases them. If the browser blocks storage, the game is still playable but will not save.
 
 ## Building and testing
 
@@ -60,7 +60,7 @@ npm run balance    # headless pacing report against the design targets
 npm run build      # produces dist/index.html: one file, open it directly in a browser
 ```
 
-`npm run build` also runs a check that `dist/` holds only `index.html`, that it references no external script or stylesheet, and that it is under 1,000,000 bytes (currently about 126 KB).
+`npm run build` also runs a check that `dist/` holds only `index.html`, that it references no external script or stylesheet, and that it is under 1,000,000 bytes (the build is well under 1 MB).
 
 `npm run balance` simulates 40 seeded games per bot and compares median game length with the pacing targets. The goal presets are in `src/content/presets.ts` and all other tunable numbers are in `src/content/balance.ts`.
 

@@ -77,6 +77,7 @@ export const stepRent: Step = (s, a, _rng, msgs) => {
     msgs.push(`You were evicted and moved to ${APARTMENTS.room.name}` +
       (removed > 0 ? `; ${removed} item${removed === 1 ? '' : 's'} had to go` : ''));
   } else {
+    // By design: when even the cheapest room can't be paid, the rent rolls onto the loan instead of going through charge().
     a.loan += apt.rent;
     msgs.push(`You couldn't pay rent; $${apt.rent} was added to your loan`);
   }
@@ -96,6 +97,7 @@ export const stepPropertyIncome: Step = (_s, a, _rng, msgs) => {
       msgs.push(`${p.name} rent: $${p.weeklyRent}`);
     }
     charge(a, p.upkeep);
+    if (p.upkeep > 0) msgs.push(`${p.name} upkeep: $${p.upkeep}`);
   }
 };
 
