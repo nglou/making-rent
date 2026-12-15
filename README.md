@@ -2,13 +2,13 @@
 
 An original, solo life-sim for the browser, in the style of early-90s PC games.
 
-You arrive in a small pixel-art town with a little cash and a cheap room by the docks. Each week gives you 60 hours to spend walking around town, working, studying, shopping and relaxing. You climb five ladders (education, career, housing, possessions, finances and real estate) toward goals you set at the start, while a rival named Chip Malone races you to theirs. Reach your goals first to win, then retire or keep playing in sandbox mode.
+You arrive in a small pixel-art town with a little cash and a cheap room by the docks. Each week gives you 60 hours to spend walking around town, working, studying, shopping and relaxing. You climb five ladders (education, career, finances, housing, and possessions and real estate) toward goals you set at the start, while a rival named Chip Malone races you to theirs. Reach your goals first to win, then retire or keep playing in sandbox mode.
 
 The whole game ships as a **single self-contained HTML file** (under 1 MB) that runs offline, straight from disk. It needs no install and no server.
 
 ## Status
 
-🚧 **In development: 19 of 20 tasks done. First playable build: walk, eat, get a job, work, end weeks, pay rent.** The work follows the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
+**v1 is finished: 20 of 20 tasks done.** The work followed the [implementation plan](docs/superpowers/plans/2026-12-08-making-rent-v1.md).
 
 | # | Task | Status |
 |---|---|---|
@@ -31,28 +31,42 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 17 | Rival bot and headless simulation | ✅ Done |
 | 18 | The rival in the game | ✅ Done |
 | 19 | Balance pass | ✅ Done |
-| 20 | Final build, README, playthrough check | ⏭ Next |
+| 20 | Final build, README, playthrough check | ✅ Done |
 
-**What you can try today:**
-- `npm run dev` and open `/art.html` to see the town map, characters, building icons and palette, with the player and rival walking around town.
-- `npm test` runs 298 unit tests covering the data, pathfinding, rendering, the game engine (travel, jobs, food, education, shops and pawn, vehicles, apartments and relaxing, bank and loans, real estate, random events and theft, the pager, goals, end of week, the rival bot, headless simulation and balance pacing), saving, and the title, new-game, town, HUD, status screens and the rival turn.
+## How to play
 
-The game page (`/`) is playable: start a game, click a building to walk there (hours drop, the game saves), eat at the diner, buy groceries, clothes and a microwave at the mart, shop for furniture, computers and wheels (a bicycle makes walks shorter; a car costs weekly upkeep), buy and sell at the pawn shop, move apartments or pay rent early at Sunrise Rentals, deposit, withdraw, borrow and repay at First Fidelity Bank (savings earn interest, loans cost it and dent happiness), buy properties for weekly rent once your net worth is high enough, relax at home (rest, TV, music) or rent a video for happiness (repeating the same pastime pays less), apply for jobs at Hire Ground Employment, work your shifts, enrol and attend classes at the college (or at home with a computer), then End Week to pay rent and see the week summary, which now includes random events (raises, layoffs, flu, windfalls, repair bills) and burglaries in unsafe apartments. Buy a pager at the computer shop for a Pager button on the HUD that lets you apply for any job from anywhere, and recruiters may offer a one-week shortcut up the career ladder. Missing rent risks eviction. Your rival now takes a turn each End Week: watch them walk the map (with a Skip button), see their goal bars beside yours, their progress on the Status screen, and their week in the summary. A Game / View / Help menu bar runs along the top: quit to the main menu, start a new game, open Status, or read How to Play, a guide to every place, and the keyboard shortcuts (Esc, S, F1, Alt+G/V/H). Reload to continue, and reaching your goals (or the rival reaching theirs) brings the end screen with Retire or Keep living.
+Open **`dist/index.html`** by double-clicking it. It runs from disk in any modern browser, with no server, no install and no network. (Run `npm run build` first if `dist/` does not exist yet.)
 
-## Running it
+- Pick a goal preset (Short, Normal or Long) or set your own targets for wealth, happiness, education and career, then start a new game.
+- Click a building to walk there. Walking, working, studying and relaxing all spend your 60 hours for the week.
+- Eat at the diner or buy groceries, apply for jobs at Hire Ground Employment, enrol in classes at the college (or study at home with a computer), shop for furniture, computers and wheels, buy and sell at the pawn shop, move apartments or pay rent early at Sunrise Rentals, and bank, borrow and buy property at First Fidelity Bank.
+- Press **End Week** to pay rent and see the week summary: random events (raises, layoffs, flu, windfalls, repair bills), burglaries in unsafe apartments, and your rival's week. Missing rent risks eviction.
+- Your rival, Chip Malone, races you to their own goals. Reach yours first to win, then **Retire** or **Keep living** in sandbox mode.
+- A Game / View / Help menu bar runs along the top: quit to the main menu, start a new game, open Status, or read **Help > How to Play**. Keyboard shortcuts: Esc, S (Status), F1 (How to Play), Alt+G / Alt+V / Alt+H (open the menus).
+- The game saves automatically. Use **Continue** on the title screen to resume.
 
-Requires **Node 18.20+**.
+**Saves** live in your browser's `localStorage` (key `making-rent/save`), so they are per browser and per file location. Clearing site data erases them. If the browser blocks storage, the game is still playable but will not save.
+
+## Building and testing
+
+Node **18.20+** is needed for development only. Players need nothing but a browser.
 
 ```bash
 npm install
 npm run dev        # dev server: game at http://localhost:5173/, art preview at /art.html
-npm test           # unit tests
+npm test           # unit tests (vitest)
+npm run typecheck  # tsc --noEmit
+npm run balance    # headless pacing report against the design targets
 npm run build      # produces dist/index.html: one file, open it directly in a browser
 ```
 
+`npm run build` also runs a check that `dist/` holds only `index.html`, that it references no external script or stylesheet, and that it is under 1,000,000 bytes (currently about 126 KB).
+
+`npm run balance` simulates 40 seeded games per bot and compares median game length with the pacing targets. The goal presets are in `src/content/presets.ts` and all other tunable numbers are in `src/content/balance.ts`.
+
 ## Art
 
-All art is drawn in code as letter grids. Each letter is a colour from a 16-colour palette, and there are no image files. To change a sprite, edit `src/render/sprites.ts` while `npm run dev` is running, and the **art preview page** (`/art.html`) reloads to show the town, characters, building icons, tiles and palette.
+All art is drawn in code as letter grids. Each letter is a colour from a 16-colour palette, and there are no image files. To change a sprite, edit `src/render/sprites.ts` while `npm run dev` is running, and the **art preview page** (`http://localhost:5173/art.html`) reloads to show the town, characters, building icons, tiles and palette.
 
 ## How it's built
 
