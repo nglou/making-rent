@@ -34,11 +34,12 @@ describe('content integrity', () => {
     }
   });
 
-  it('within each track, job ranks are 1..N with no gaps and wage strictly increases with rank', () => {
+  it('within each track, job ranks are 1..N with no gaps (a rank may hold several jobs) and every higher rank pays more', () => {
     for (const track of ['service', 'business', 'tech'] as Track[]) {
-      const jobs = Object.values(JOBS).filter((j) => j.track === track).sort((a, b) => a.rank - b.rank);
-      jobs.forEach((j, i) => expect(j.rank).toBe(i + 1));
-      for (let i = 1; i < jobs.length; i++) expect(jobs[i].wage).toBeGreaterThan(jobs[i - 1].wage);
+      const jobs = Object.values(JOBS).filter((j) => j.track === track);
+      const ranks = [...new Set(jobs.map((j) => j.rank))].sort((a, b) => a - b);
+      ranks.forEach((r, i) => expect(r).toBe(i + 1));
+      for (const lo of jobs) for (const hi of jobs) if (hi.rank > lo.rank) expect(hi.wage).toBeGreaterThan(lo.wage);
     }
   });
 

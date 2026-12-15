@@ -74,7 +74,7 @@ function jobRule(s: GameState, a: ActorState): Action | null {
   // a failed interview this week must not push the bot onto the wrong ladder.
   const trackJobs = jobs.filter(j => j.track === track && outranks(j.id));
   const pool = trackJobs.length > 0 ? trackJobs : jobs.filter(j => j.rank === 1 && outranks(j.id));
-  const pick = pool.filter(j => !a.appliedThisWeek.includes(j.id)).sort((x, y) => y.rank - x.rank)[0];
+  const pick = pool.filter(j => !a.appliedThisWeek.includes(j.id)).sort((x, y) => y.rank - x.rank || y.wage - x.wage)[0];
   if (pick) {
     const apply: Action = { type: 'applyJob', job: pick.id };
     if (ownsItem(a, 'pager')) return a.hoursLeft >= B.APPLY_HOURS ? apply : null;

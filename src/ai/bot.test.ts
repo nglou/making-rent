@@ -158,9 +158,9 @@ describe('earmarked cash and job-required items', () => {
     const p = s.player;
     addItem(p, 'smart_clothes');
     Object.assign(p, {
-      botTrack: 'tech', job: 'repair_tech', cash: 100, savings: 5000, ateThisWeek: true, location: 'bank', hoursLeft: 2,
-      completedCourses: ['ged', 'intro_computers', 'programming_diploma'],
-      experience: { service: 0, business: 0, tech: 300 },
+      botTrack: 'tech', job: 'programmer', cash: 100, savings: 5000, ateThisWeek: true, location: 'bank', hoursLeft: 2,
+      completedCourses: ['ged', 'intro_computers', 'programming_diploma', 'cs_degree'],
+      experience: { service: 0, business: 0, tech: 500 },
     });
     const r = runBotWeek(s, 'player', PROXY_STYLE);
     const t = types(r.steps);
@@ -174,9 +174,9 @@ describe('earmarked cash and job-required items', () => {
     const p = s.player;
     addItem(p, 'smart_clothes');
     Object.assign(p, {
-      botTrack: 'tech', job: 'repair_tech', cash: 100, savings: 5000, ateThisWeek: true,
-      completedCourses: ['ged', 'intro_computers', 'programming_diploma'],
-      experience: { service: 0, business: 0, tech: 300 },
+      botTrack: 'tech', job: 'programmer', cash: 100, savings: 5000, ateThisWeek: true,
+      completedCourses: ['ged', 'intro_computers', 'programming_diploma', 'cs_degree'],
+      experience: { service: 0, business: 0, tech: 500 },
     });
     const r = runBotWeek(s, 'player', PROXY_STYLE);
     const t = types(r.steps);

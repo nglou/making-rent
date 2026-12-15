@@ -93,11 +93,11 @@ describe('applyJob', () => {
 describe('jobEligibility', () => {
   it('lists course, experience, dress and item requirements by display name', () => {
     const s = newTestGame({ items: [] });
-    const e = jobEligibility(s.player, 'programmer', s.week);
+    const e = jobEligibility(s.player, 'senior_engineer', s.week);
     expect(e.ok).toBe(false);
-    expect(e.missing).toContain(`Needs ${COURSES.programming_diploma.name}`);
-    expect(e.missing).toContain(`Needs ${JOBS.programmer.experience} hrs ${JOBS.programmer.track} experience (have 0)`);
-    expect(e.missing).toContain(`Needs dress level ${JOBS.programmer.dress}`);
+    expect(e.missing).toContain(`Needs ${COURSES.cs_degree.name}`);
+    expect(e.missing).toContain(`Needs ${JOBS.senior_engineer.experience} hrs ${JOBS.senior_engineer.track} experience (have 0)`);
+    expect(e.missing).toContain(`Needs dress level ${JOBS.senior_engineer.dress}`);
     expect(e.missing).toContain(`Needs a ${ITEMS.computer.name}`);
   });
 

@@ -16,7 +16,9 @@ export const JOBS: Record<JobId, Job> = {
   executive: { id: 'executive', name: 'Executive', place: 'tower', track: 'business', rank: 5, wage: 35, courses: ['mba'], experience: 600, dress: 3 },
   sales_associate: { id: 'sales_associate', name: 'Sales Associate', place: 'computers', track: 'tech', rank: 1, wage: 6, courses: [], experience: 0, dress: 1 },
   repair_tech: { id: 'repair_tech', name: 'Repair Technician', place: 'computers', track: 'tech', rank: 2, wage: 10, courses: ['intro_computers'], experience: 80, dress: 1 },
-  programmer: { id: 'programmer', name: 'Programmer', place: 'tower', track: 'tech', rank: 3, wage: 16, courses: ['programming_diploma'], experience: 200, dress: 2, needsItem: 'computer' },
+  // Rank 3 by experience alone (like Shift Manager): a cheaper rung than Programmer while saving for the diploma.
+  network_tech: { id: 'network_tech', name: 'Network Technician', place: 'computers', track: 'tech', rank: 3, wage: 13, courses: ['intro_computers'], experience: 160, dress: 2 },
+  programmer: { id: 'programmer', name: 'Programmer', place: 'tower', track: 'tech', rank: 3, wage: 16, courses: ['programming_diploma'], experience: 200, dress: 2 },
   senior_engineer: { id: 'senior_engineer', name: 'Senior Engineer', place: 'tower', track: 'tech', rank: 4, wage: 24, courses: ['cs_degree'], experience: 400, dress: 2, needsItem: 'computer' },
   cto: { id: 'cto', name: 'Chief Technology Officer', place: 'tower', track: 'tech', rank: 5, wage: 40, courses: ['masters_eng'], experience: 700, dress: 3, needsItem: 'computer' },
 };

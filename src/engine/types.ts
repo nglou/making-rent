@@ -14,7 +14,7 @@ export type CourseId =
 export type JobId =
   | 'dishwasher' | 'line_cook' | 'shift_manager' | 'restaurant_manager'
   | 'stock_clerk' | 'video_supervisor' | 'bank_teller' | 'loan_officer' | 'executive'
-  | 'sales_associate' | 'repair_tech' | 'programmer' | 'senior_engineer' | 'cto';
+  | 'sales_associate' | 'repair_tech' | 'network_tech' | 'programmer' | 'senior_engineer' | 'cto';
 export type ApartmentId = 'room' | 'studio' | 'flat' | 'penthouse';
 export type ItemId =
   | 'fridge' | 'microwave' | 'tv' | 'vcr' | 'computer' | 'stereo' | 'pager' | 'bed' | 'couch'
