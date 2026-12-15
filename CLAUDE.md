@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Spec (binding authority): `docs/superpowers/specs/2026-12-08-90s-life-sim-design.md`
 - Implementation plan (20 tasks): `docs/superpowers/plans/2026-12-08-making-rent-v1.md`
 
-The game is built task by task from that plan. Tasks 1–19 are done: everything through the first playable build (approved 2026-12-09), then the rival bot, the rival's turns in the game, and the balance pass (`scripts/balance.ts` checks the pacing targets). Only Task 20 (final build, README, playthrough check) remains. README.md has the live status table. Read a task's section of the plan before working on it.
+The game is built task by task from that plan. Tasks 1â€“19 are done: everything through the first playable build (approved 2026-12-09), then the rival bot, the rival's turns in the game, and the balance pass (`scripts/balance.ts` checks the pacing targets). Only Task 20 (final build, README, playthrough check) remains. README.md has the live status table. Read a task's section of the plan before working on it.
 
 ## Commands
 

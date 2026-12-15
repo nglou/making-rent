@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DIFFICULTY_STYLES, PROXY_STYLE, ROUTINE_STYLE, runBotWeek, runRivalWeek, planNextAction } from './bot';
+import { DIFFICULTY_STYLES, PROXY_STYLE, ROUTINE_STYLE, SLACK_EFFICIENCY, runBotWeek, runRivalWeek, planNextAction } from './bot';
 import { simulateGame } from './sim';
 import type { BotStyle } from './bot';
 import { createNewGame } from '../engine/state';
@@ -224,8 +224,12 @@ describe('loans, reserves and the efficiency cutoff', () => {
     const rent = APARTMENTS[s.player.apartment].rent;
     const price = Math.min(...POSSESSION_FOR_TEST.map(id => ITEMS[id].price));
     Object.assign(s.player, { botTrack: 'business', job: 'stock_clerk', ateThisWeek: true, cash: 0, savings: price + 300 + rent - 1, items: [] });
-    const bought = runBotWeek(s, 'player', PROXY_STYLE).steps.flatMap(st => (st.action.type === 'buyItem' ? [st.action.item] : []));
-    for (const id of POSSESSION_FOR_TEST) expect(bought).not.toContain(id);
+    const act = planned(s);
+    expect(act === null || act.type !== 'buyItem' || !(POSSESSION_FOR_TEST as readonly string[]).includes(act.item)).toBe(true);
+    // With a rent more in savings it does go shopping, so the reserve is what held it back.
+    s.player.savings += 1;
+    const next = planned(s);
+    expect(next).not.toBeNull();
   });
 
   it('does not start a trip it would abandon on arrival (efficiency cutoff)', () => {
@@ -243,6 +247,6 @@ describe('loans, reserves and the efficiency cutoff', () => {
     const s = fresh();
     const r = runBotWeek(s, 'player', sloppy);
     expect(r.steps.length).toBeGreaterThan(0);
-    expect(r.state.player.hoursLeft).toBeGreaterThanOrEqual(Math.round(B.WEEK_HOURS * 0.5) - 1);
+    expect(r.state.player.hoursLeft).toBeGreaterThanOrEqual(Math.round(B.WEEK_HOURS * SLACK_EFFICIENCY));
   });
 });

@@ -31,7 +31,7 @@ function row(name: string, goals: Goals, style: BotStyle, lo: number, hi: number
   const median = percentile(weeks, 0.5);
   const pct = (100 * finished) / SEEDS.length;
   const ok = median >= lo && median <= hi && pct >= minPct;
-  return { name, median, p10: percentile(weeks, 0.1), p90: percentile(weeks, 0.9), pct, ok, gating, target: target ?? `${lo}-${hi === Infinity ? '+' : hi}` };
+  return { name, median, p10: percentile(weeks, 0.1), p90: percentile(weeks, 0.9), pct, ok, gating, target: target ?? (hi === Infinity ? `≥${lo}` : `${lo}-${hi}`) };
 }
 
 const normal = GOAL_PRESETS.normal;

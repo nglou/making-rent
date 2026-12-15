@@ -32,7 +32,7 @@ export const ROUTINE_STYLE: BotStyle = { efficiency: 1, mistakeRate: 0, varyRela
 export interface BotStep { action: Action; path?: Point[]; messages: string[] }
 
 const MAX_ACTIONS = 60;
-const SLACK_EFFICIENCY = 0.5;
+export const SLACK_EFFICIENCY = 0.5;
 const POSSESSION_PRIORITY: ItemId[] = [
   'fridge', 'bed', 'tv', 'pager', 'bicycle', 'computer', 'vcr', 'couch', 'stereo', 'microwave', 'used_car', 'lamp', 'rug',
 ];
