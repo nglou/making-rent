@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { B } from './balance';
 import { PLACES } from './places';
 import { COURSES, TRACK_COURSES } from './courses';
+import { ABOUT_TEXT, HOW_TO_PLAY, KEYBOARD_HELP, PLACE_HELP } from './help';
 import { JOBS } from './jobs';
 import { APARTMENTS, APARTMENT_ORDER } from './apartments';
 import { ITEMS } from './items';
@@ -83,7 +84,7 @@ describe('content integrity', () => {
   });
 
   it('no forbidden strings', () => {
-    const text = JSON.stringify({ B, PLACES, COURSES, JOBS, APARTMENTS, ITEMS, PROPERTIES, GOAL_PRESETS, RIVAL_NAME, TRACK_COURSES });
+    const text = JSON.stringify({ B, PLACES, COURSES, JOBS, APARTMENTS, ITEMS, PROPERTIES, GOAL_PRESETS, RIVAL_NAME, TRACK_COURSES, HOW_TO_PLAY, PLACE_HELP, KEYBOARD_HELP, ABOUT_TEXT });
     expect(text).not.toMatch(/Jones|Fast Lane|Monolith|Hi-Tech U|QT Clothing|Zalbank|Black's Market|Socket City|Rent Office/i);
   });
 });

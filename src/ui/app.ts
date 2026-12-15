@@ -24,6 +24,8 @@ import { renderWeekSummary } from './screens/weekSummary';
 import { renderEndScreen, renderRetirement } from './screens/endScreen';
 import { renderHud } from './hud';
 import { MapView } from './mapView';
+import { renderMenuBar, type MenuBar, type MenuId } from './menuBar';
+import { renderHelp, type HelpTopic } from './screens/help';
 
 const LOG_LINES = 5;
 const RIVAL_WALK_SPEEDUP = 4;
@@ -42,6 +44,10 @@ export class App {
   private savingWarned = false;
   private lastError: string | null = null;
   private place: PlaceId | null = null;
+  private menu: MenuBar | null = null;
+  /** Close functions of open modals, newest last (Esc closes the newest). */
+  private modals: (() => void)[] = [];
+  private saveOk = true;
 
   constructor(private root: HTMLElement, private store: KeyValueStore | null, deps: Partial<AppDeps> = {}) {
     this.deps = deps;
@@ -50,10 +56,91 @@ export class App {
   start(): void {
     const style = this.root.ownerDocument.documentElement.style;
     for (const [k, v] of Object.entries(PALETTE)) if (k !== '.') style.setProperty(`--c-${k}`, v);
+    this.root.ownerDocument.addEventListener('keydown', (e) => this.onKey(e));
     this.showTitle();
   }
 
+  /** Keyboard shortcuts, only while a game screen (with its menu bar) is up. */
+  onKey(e: KeyboardEvent): void {
+    if (!this.menu || this.busy) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+    const accel: Record<string, MenuId> = { g: 'game', v: 'view', h: 'help' };
+    const k = e.key.toLowerCase();
+    if (e.altKey && accel[k]) { e.preventDefault(); this.menu.open(accel[k]); return; }
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') {
+      if (this.menu.isOpen()) this.menu.close();
+      else if (this.modals.length > 0) this.modals[this.modals.length - 1]();
+      else if (this.place) this.showTown();
+    } else if (e.key === 'F1') {
+      e.preventDefault();
+      this.menu.close();
+      this.showHelp('howto');
+    } else if (k === 's' && this.modals.length === 0 && !this.menu.isOpen()) {
+      this.showStatus();
+    }
+  }
+
+  private saveStatus(): string {
+    // Quiet when all is well: the bar only speaks up when progress isn't being kept.
+    if (!this.store) return 'Saving off';
+    return this.saveOk ? '' : 'Not saved';
+  }
+
+  /** The Game / View / Help bar shown on the town and location screens. */
+  private menuBar(): HTMLElement {
+    this.menu = renderMenuBar({
+      newGame: () => this.newGameFromMenu(),
+      quit: () => this.quitToMenu(),
+      town: () => { if (!this.busy) this.showTown(); },
+      status: () => this.showStatus(),
+      help: (t) => this.showHelp(t),
+      isBusy: () => this.busy,
+    }, this.saveStatus());
+    return this.menu.el;
+  }
+
+  /** Show `content` in a modal over the current game screen; returns its close function. */
+  private modal(content: HTMLElement): () => void {
+    let removeEl: () => void;
+    if (this.town) {
+      removeEl = this.town.modal(content);
+    } else {
+      const m = h('div', { class: 'modal' }, h('div', { class: 'modal-box' }, content));
+      this.root.firstElementChild?.append(m);
+      removeEl = () => m.remove();
+    }
+    const close = () => { removeEl(); this.modals = this.modals.filter((c) => c !== close); };
+    this.modals.push(close);
+    return close;
+  }
+
+  showHelp(topic: HelpTopic): void {
+    if (this.busy || !this.state) return;
+    const close = this.modal(renderHelp(topic, () => close()));
+  }
+
+  quitToMenu(): void {
+    if (this.busy) return;
+    if (!this.store && !window.confirm("Saving is off in this browser, so this game will be lost. Quit anyway?")) return;
+    this.state = null;
+    this.log = [];
+    this.showTitle();
+  }
+
+  newGameFromMenu(): void {
+    if (this.busy) return;
+    if (this.store && !window.confirm('Starting a new game will replace your saved game. Continue?')) return;
+    this.state = null;
+    this.log = [];
+    this.showNewGame();
+  }
+
   private mount(el: HTMLElement, place: PlaceId | null = null): void {
+    this.menu?.close();
+    this.menu = null;
+    this.modals = [];
     this.mapView?.dispose();
     this.mapView = null;
     this.town = null;
@@ -80,7 +167,7 @@ export class App {
     this.mount(renderNewGame({
       onStart: (o: NewGameOptions) => {
         this.state = createNewGame(o);
-        saveGame(this.store, this.state);
+        this.saveOk = saveGame(this.store, this.state);
         this.showTown();
       },
       onBack: () => this.showTitle(),
@@ -97,6 +184,7 @@ export class App {
       onPager: () => this.showPager(),
     });
     this.mount(town.el);
+    town.el.prepend(this.menuBar());
     this.town = town;
     this.mapView = new MapView(town.canvas);
     this.mapView.onBuildingClick((p) => { void this.walkTo(p); });
@@ -104,8 +192,8 @@ export class App {
   }
 
   private showStatus(): void {
-    if (this.busy || !this.town || !this.state) return;
-    const close = this.town.modal(renderStatus(this.state, () => close()));
+    if (this.busy || !this.state || this.modals.length > 0) return;
+    const close = this.modal(renderStatus(this.state, () => close()));
   }
 
   /** Pager: apply for any job from wherever you are. Opens over the town, or over a location screen. */
@@ -119,13 +207,7 @@ export class App {
       ...renderOptionGroups(options, (a) => { close(); this.dispatch(a); }),
       h('button', { class: 'btn', 'data-action': 'pager-close', onclick: () => close() }, 'Close'),
     );
-    if (this.town) {
-      close = this.town.modal(body);
-    } else {
-      const m = h('div', { class: 'modal' }, h('div', { class: 'modal-box' }, body));
-      this.root.firstElementChild?.append(m);
-      close = () => m.remove();
-    }
+    close = this.modal(body);
   }
 
   private say(lines: string[]): void {
@@ -159,7 +241,9 @@ export class App {
   /** Save, and tell the player once if saving is unavailable. */
   private persist(): void {
     if (!this.state) return;
-    if (!saveGame(this.store, this.state) && !this.savingWarned) {
+    this.saveOk = saveGame(this.store, this.state);
+    this.menu?.setStatus(this.saveStatus());
+    if (!this.saveOk && !this.savingWarned) {
       this.savingWarned = true;
       this.say(['Saving is off in this browser']);
     }
@@ -198,7 +282,7 @@ export class App {
 
   private promptEndWeek(): void {
     if (!this.town) return;
-    const close = this.town.modal(h('div', { class: 'prompt' },
+    const close = this.modal(h('div', { class: 'prompt' },
       h('p', {}, 'Not enough hours to get there. End the week?'),
       h('button', { class: 'btn', 'data-action': 'prompt-end-week', onclick: () => { close(); void this.endWeek(); } }, 'End Week'),
       h('button', { class: 'btn', 'data-action': 'prompt-cancel', onclick: () => close() }, 'Cancel'),
@@ -289,10 +373,12 @@ export class App {
   private renderLocationScreen(p: PlaceId): void {
     const s = this.state;
     if (!s) return;
-    this.mount(h('div', { class: 'screen location' },
+    const el = h('div', { class: 'screen location' },
       renderHud(s, { onPager: () => this.showPager() }),
       renderLocation(s, p, { action: (a) => { this.dispatch(a); }, leave: () => this.showTown() }),
       h('div', { class: 'message-log' }, ...this.log.map((l) => h('div', {}, l))),
-    ), p);
+    );
+    this.mount(el, p);
+    el.prepend(this.menuBar());
   }
 }

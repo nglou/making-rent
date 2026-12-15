@@ -83,3 +83,36 @@ input[type=text], input[type=number] {
 .closed { color: var(--c-L, #b8bcc8); }
 .week-summary, .end { max-width: 640px; margin: 0 auto; }
 .sale { color: var(--c-Y, #fbe033); }
+
+/* Menu bar (Game / View / Help), shown on the town and location screens. */
+.menubar {
+  display: flex; align-items: stretch; gap: 2px; margin: -16px -16px 8px; padding: 0 8px;
+  background: var(--c-L, #b8bcc8); color: var(--c-K, #1b1626);
+  border-bottom: 3px solid var(--c-D, #5a5f73); position: relative; z-index: 10;
+}
+.menu-group { position: relative; }
+.menu-title, .menu-item { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.menu-title { padding: 2px 12px; }
+.menu-group.open .menu-title, .menu-title:hover { background: var(--c-b, #1a3a8f); color: var(--c-W, #f8f8f8); }
+.menu-drop {
+  display: none; position: absolute; left: 0; top: 100%; min-width: 260px; padding: 2px 0;
+  background: var(--c-L, #b8bcc8); text-align: left;
+  border: 3px solid; border-color: var(--c-W, #f8f8f8) var(--c-D, #5a5f73) var(--c-D, #5a5f73) var(--c-W, #f8f8f8);
+}
+.menu-group.open .menu-drop { display: block; }
+.menu-item { display: flex; justify-content: space-between; gap: 24px; width: 100%; padding: 2px 16px; text-align: left; }
+.menu-item:hover { background: var(--c-b, #1a3a8f); color: var(--c-W, #f8f8f8); }
+.menu-key { color: var(--c-D, #5a5f73); }
+.menu-item:hover .menu-key { color: var(--c-L, #b8bcc8); }
+.menubar-status { margin-left: auto; padding: 2px 8px; color: var(--c-D, #5a5f73); }
+.location { position: relative; }
+.modal { z-index: 20; }
+.modal-box { max-height: 85vh; overflow-y: auto; }
+
+/* Help window */
+.help { max-width: 760px; text-align: left; }
+.help-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.help-body { margin-bottom: 12px; }
+.help-body p { margin: 6px 0; }
+.help-place { margin: 6px 0; }
+.help-detail { font-size: 0.8em; color: var(--c-L, #b8bcc8); margin-left: 16px; }
