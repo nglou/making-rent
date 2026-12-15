@@ -9,6 +9,8 @@ import { B } from '../content/balance';
 import { addItem, getActor } from '../engine/actor';
 import { ITEMS } from '../content/items';
 import { APARTMENTS } from '../content/apartments';
+import { TRACK_COURSES } from '../content/courses';
+import type { CourseId } from '../engine/types';
 import { PROPERTIES } from '../content/properties';
 
 const STYLES: Record<string, BotStyle> = {
@@ -250,5 +252,18 @@ describe('loans, reserves and the efficiency cutoff', () => {
     const r = runBotWeek(s, 'player', sloppy);
     expect(r.steps.length).toBeGreaterThan(0);
     expect(r.state.player.hoursLeft).toBeGreaterThanOrEqual(Math.round(B.WEEK_HOURS * SLACK_EFFICIENCY));
+  });
+});
+
+describe('education beyond the track', () => {
+  it('enrolls in an off-track course once the track chain is done but the education goal is higher', () => {
+    const s = createNewGame({ playerName: 'B', goals: { ...GOAL_PRESETS.long, education: 120 }, difficulty: 'normal', seed: 9, withRival: false });
+    const chain = TRACK_COURSES.business;
+    Object.assign(s.player, { botTrack: 'business', cash: 20000, ateThisWeek: true, completedCourses: [...chain, 'ged'] });
+    const r = runBotWeek(s, 'player', PROXY_STYLE);
+    const enroll = r.steps.map(st => st.action).find(a => a.type === 'enroll');
+    expect(r.illegal).toBe(0);
+    expect(enroll).toBeDefined();
+    expect(chain).not.toContain((enroll as { course: CourseId }).course);
   });
 });

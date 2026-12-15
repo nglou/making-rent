@@ -1,11 +1,11 @@
-import type { Action, ActorId, ActorState, ApartmentId, GameState, ItemId, JobId, PlaceId, PropertyId, RelaxKind, Track } from '../engine/types';
+import type { Action, ActorId, CourseId, ActorState, ApartmentId, GameState, ItemId, JobId, PlaceId, PropertyId, RelaxKind, Track } from '../engine/types';
 import type { Difficulty } from '../engine/types';
 import type { Point } from '../map/townMap';
 import { applyAction } from '../engine/actions';
 import { Rng } from '../engine/rng';
 import { careerRank, dressLevel, eduPoints, getActor, homePlace, ownsItem, slotsUsed, speedOf } from '../engine/actor';
 import { jobEligibility } from '../engine/career';
-import { canEnroll } from '../engine/education';
+import { canEnroll, openCourses } from '../engine/education';
 import { realEstateUnlocked } from '../engine/realestate';
 import { groceryPrice } from '../engine/food';
 import { itemPrice } from '../engine/shopping';
@@ -112,10 +112,15 @@ function acquire(s: GameState, a: ActorState, id: ItemId, cushion: number): Acti
 function educationRule(s: GameState, a: ActorState, ctx: { steps: BotStep[] }, pending: boolean): Action | null {
   const track = a.botTrack as Track;
   if (!a.enrolled) {
-    const course = TRACK_COURSES[track].find(c => !a.completedCourses.includes(c));
+    let course: CourseId | undefined = TRACK_COURSES[track].find(c => !a.completedCourses.includes(c));
     // Tuition beyond what the education and career goals need is money not made.
     const g = s.settings.goals;
     if (eduPoints(a) >= g.education && careerRank(a) >= g.career) return null;
+    // Track chain exhausted (or blocked) but education still short: take the best-value open course off the track.
+    if ((!course || canEnroll(a, course) !== null) && eduPoints(a) < g.education) {
+      course = openCourses(a).filter(c => canEnroll(a, c) === null)
+        .sort((x, y) => COURSES[y].points / COURSES[y].cost - COURSES[x].points / COURSES[x].cost || COURSES[x].cost - COURSES[y].cost)[0];
+    }
     if (pending || a.loan > 0 || !course || canEnroll(a, course) !== null) return null;
     const cost = COURSES[course].cost;
     return fund(a, 'college', 0, cost + 100 + rentReserve(a), cost, { type: 'enroll', course });
