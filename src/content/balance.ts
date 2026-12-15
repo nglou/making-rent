@@ -44,4 +44,7 @@ export const B = {
   RELAX_BASE: { rest: 3, tv: 5, music: 4, video: 8 },
   BED_REST_BONUS: 2,
   FULL_TIME_HOURS: 40,
+  MEAL_HOURS: 1,
+  THEFT_RISK_LOW_MAX: 0.05,
+  THEFT_RISK_MED_MAX: 0.1,
 } as const;

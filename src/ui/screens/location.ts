@@ -52,7 +52,7 @@ function homePanel(place: PlaceId) {
   };
 }
 
-const risk = (chance: number) => (chance <= 0.05 ? 'Low' : chance <= 0.1 ? 'Med' : 'High');
+const risk = (chance: number) => (chance <= B.THEFT_RISK_LOW_MAX ? 'Low' : chance <= B.THEFT_RISK_MED_MAX ? 'Med' : 'High');
 
 function rentalsPanel(_s: GameState, a: ActorState): HTMLElement {
   return h('div', { class: 'info-panel rentals' },

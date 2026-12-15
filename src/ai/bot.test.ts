@@ -4,25 +4,30 @@ import { simulateGame } from './sim';
 import type { BotStyle } from './bot';
 import { createNewGame } from '../engine/state';
 import { endWeek } from '../engine/week';
-import { Rng } from '../engine/rng';
 import { GOAL_PRESETS } from '../content/presets';
 import { B } from '../content/balance';
 import { addItem, getActor } from '../engine/actor';
 import { ITEMS } from '../content/items';
+import { APARTMENTS } from '../content/apartments';
 import { PROPERTIES } from '../content/properties';
 
 const STYLES: Record<string, BotStyle> = {
   ...DIFFICULTY_STYLES, proxy: PROXY_STYLE, routine: ROUTINE_STYLE,
 };
 const SEEDS = [1, 2, 3, 4, 5];
+const POSSESSION_FOR_TEST = ['fridge', 'bed', 'tv'] as const;
 
 describe('bot styles', () => {
-  it('uses the specified starting values', () => {
-    expect(DIFFICULTY_STYLES.easy).toEqual({ efficiency: 0.55, mistakeRate: 0.15, varyRelax: false, useSales: false });
-    expect(DIFFICULTY_STYLES.normal).toEqual({ efficiency: 0.7, mistakeRate: 0.08, varyRelax: true, useSales: false });
-    expect(DIFFICULTY_STYLES.hard).toEqual({ efficiency: 0.9, mistakeRate: 0.02, varyRelax: true, useSales: true });
-    expect(PROXY_STYLE).toEqual({ efficiency: 1, mistakeRate: 0, varyRelax: true, useSales: true });
-    expect(ROUTINE_STYLE).toEqual({ efficiency: 1, mistakeRate: 0, varyRelax: false, useSales: false });
+  it('orders the difficulties by skill, below the proxy', () => {
+    const { easy, normal, hard } = DIFFICULTY_STYLES;
+    expect(easy.efficiency).toBeLessThan(normal.efficiency);
+    expect(normal.efficiency).toBeLessThan(hard.efficiency);
+    expect(hard.efficiency).toBeLessThan(PROXY_STYLE.efficiency);
+    expect(easy.mistakeRate).toBeGreaterThan(normal.mistakeRate);
+    expect(normal.mistakeRate).toBeGreaterThan(hard.mistakeRate);
+    expect(PROXY_STYLE.mistakeRate).toBe(0);
+    expect(PROXY_STYLE).toMatchObject({ varyRelax: true, useSales: true });
+    expect(ROUTINE_STYLE).toMatchObject({ efficiency: 1, mistakeRate: 0, varyRelax: false, useSales: false });
   });
 });
 
@@ -70,13 +75,13 @@ describe('runBotWeek', () => {
   it('plans null once hours are gone', () => {
     const s = createNewGame({ playerName: 'B', goals: GOAL_PRESETS.short, difficulty: 'normal', seed: 3, withRival: false });
     s.player.hoursLeft = 0;
-    expect(planNextAction(s, 'player', PROXY_STYLE, new Rng(1), { steps: [] })).toBeNull();
+    expect(planNextAction(s, 'player', PROXY_STYLE, { steps: [] })).toBeNull();
   });
 
   it('applies the efficiency cutoff', () => {
     const s = createNewGame({ playerName: 'B', goals: GOAL_PRESETS.short, difficulty: 'normal', seed: 3, withRival: false });
     s.player.hoursLeft = Math.floor(B.WEEK_HOURS * 0.45);
-    expect(planNextAction(s, 'player', DIFFICULTY_STYLES.easy, new Rng(1), { steps: [] })).toBeNull();
+    expect(planNextAction(s, 'player', DIFFICULTY_STYLES.easy, { steps: [] })).toBeNull();
   });
 });
 
@@ -180,5 +185,64 @@ describe('earmarked cash and job-required items', () => {
     expect(t.indexOf('withdraw')).toBeLessThan(t.indexOf('buyItem'));
     expect(r.steps.find(st => st.action.type === 'buyItem')!.action).toEqual({ type: 'buyItem', item: 'computer' });
     expect(r.state.player.items.some(i => i.itemId === 'computer')).toBe(true);
+  });
+});
+
+describe('loans, reserves and the efficiency cutoff', () => {
+  const fresh = () => createNewGame({ playerName: 'B', goals: GOAL_PRESETS.normal, difficulty: 'normal', seed: 4, withRival: false });
+  const types = (steps: { action: { type: string } }[]) => steps.map(st => st.action.type);
+  const planned = (s: ReturnType<typeof fresh>) => planNextAction(s, 'player', PROXY_STYLE, { steps: [] });
+
+  it('repays a loan with spare cash before anything discretionary', () => {
+    const s = fresh();
+    Object.assign(s.player, { botTrack: 'business', job: 'stock_clerk', cash: 400, savings: 3000, loan: 150, ateThisWeek: true });
+    const r = runBotWeek(s, 'player', PROXY_STYLE);
+    const t = types(r.steps);
+    expect(r.illegal).toBe(0);
+    expect(t).toContain('repay');
+    expect(r.state.player.loan).toBe(0);
+    for (const bad of ['enroll', 'moveApartment', 'buyItem', 'deposit']) expect(t.slice(0, t.indexOf('repay'))).not.toContain(bad);
+  });
+
+  it('neither enrols, deposits nor moves while a loan is outstanding', () => {
+    const s = fresh();
+    Object.assign(s.player, { botTrack: 'business', job: 'stock_clerk', cash: 0, savings: 5000, loan: 100, ateThisWeek: true });
+    const r = runBotWeek(s, 'player', PROXY_STYLE);
+    const t = types(r.steps);
+    for (const bad of ['enroll', 'moveApartment', 'buyItem', 'deposit']) expect(t).not.toContain(bad);
+  });
+
+  it('makes at most one housing move per week', () => {
+    const s = fresh();
+    Object.assign(s.player, { botTrack: 'business', cash: 20000, savings: 0, ateThisWeek: true });
+    const r = runBotWeek(s, 'player', PROXY_STYLE);
+    expect(types(r.steps).filter(x => x === 'moveApartment').length).toBeLessThanOrEqual(1);
+  });
+
+  it('keeps a rent in reserve instead of spending savings on a possession', () => {
+    const s = fresh();
+    const rent = APARTMENTS[s.player.apartment].rent;
+    const price = Math.min(...POSSESSION_FOR_TEST.map(id => ITEMS[id].price));
+    Object.assign(s.player, { botTrack: 'business', job: 'stock_clerk', ateThisWeek: true, cash: 0, savings: price + 300 + rent - 1, items: [] });
+    const bought = runBotWeek(s, 'player', PROXY_STYLE).steps.flatMap(st => (st.action.type === 'buyItem' ? [st.action.item] : []));
+    for (const id of POSSESSION_FOR_TEST) expect(bought).not.toContain(id);
+  });
+
+  it('does not start a trip it would abandon on arrival (efficiency cutoff)', () => {
+    const s = fresh();
+    const floor = Math.round(B.WEEK_HOURS * (1 - DIFFICULTY_STYLES.easy.efficiency));
+    Object.assign(s.player, { botTrack: 'business', job: 'stock_clerk', ateThisWeek: true, location: 'apt_room', hoursLeft: floor + 1 });
+    const act = planNextAction(s, 'player', DIFFICULTY_STYLES.easy, { steps: [] });
+    // One spare hour cannot cover the trip to the job plus an hour of work.
+    expect(act === null || act.type !== 'travel').toBe(true);
+    expect(planned(s)).not.toBeNull();
+  });
+
+  it('draws mistakes once a week, so a slack week still plays a part of the week', () => {
+    const sloppy = { ...PROXY_STYLE, mistakeRate: 1 };
+    const s = fresh();
+    const r = runBotWeek(s, 'player', sloppy);
+    expect(r.steps.length).toBeGreaterThan(0);
+    expect(r.state.player.hoursLeft).toBeGreaterThanOrEqual(Math.round(B.WEEK_HOURS * 0.5) - 1);
   });
 });

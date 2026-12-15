@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Spec (binding authority): `docs/superpowers/specs/2026-12-08-90s-life-sim-design.md`
 - Implementation plan (20 tasks): `docs/superpowers/plans/2026-12-08-making-rent-v1.md`
 
-The game is built task by task from that plan. Tasks 1–11 are done: scaffold, types/RNG, content, map, art, the engine core (new game, action dispatcher, travel), jobs/food, goals and end of week, saves, the title/new-game/town/status screens, location screens, End Week and the end screens. That is the first playable build, which the user approved on 2026-12-09. README.md has the live status table. Read a task's section of the plan before working on it.
+The game is built task by task from that plan. Tasks 1�19 are done: everything through the first playable build (approved 2026-12-09), then the rival bot, the rival's turns in the game, and the balance pass (`scripts/balance.ts` checks the pacing targets). Only Task 20 (final build, README, playthrough check) remains. README.md has the live status table. Read a task's section of the plan before working on it.
 
 ## Commands
 
@@ -23,7 +23,7 @@ npx vitest run -t "reach every"       # by test name
 npm run typecheck                     # tsc --noEmit (covers src/ and scripts/)
 npm run build                         # vite build + scripts/check-build.mjs
 npm run dev                           # dev server; game at /, art preview at /art.html
-npm run balance                       # headless pacing report (scripts/balance.ts arrives in Task 19)
+npm run balance                       # headless pacing report vs the spec targets (scripts/balance.ts); exits 1 on a missed Normal-goal row
 ```
 
 `check-build.mjs` fails the build if `dist/` holds anything besides `index.html`, if the HTML references an external script/link, or if it is ≥ 1,000,000 bytes.

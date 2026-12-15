@@ -3,10 +3,11 @@ import type { Difficulty } from '../engine/types';
 import type { Point } from '../map/townMap';
 import { applyAction } from '../engine/actions';
 import { Rng } from '../engine/rng';
-import { careerRank, dressLevel, getActor, homePlace, ownsItem, slotsUsed, speedOf } from '../engine/actor';
+import { careerRank, dressLevel, eduPoints, getActor, homePlace, ownsItem, slotsUsed, speedOf } from '../engine/actor';
 import { jobEligibility } from '../engine/career';
 import { canEnroll } from '../engine/education';
 import { realEstateUnlocked } from '../engine/realestate';
+import { groceryPrice } from '../engine/food';
 import { itemPrice } from '../engine/shopping';
 import { B } from '../content/balance';
 import { APARTMENT_ORDER, APARTMENTS } from '../content/apartments';
@@ -20,9 +21,9 @@ import { TOWN } from '../map/townMap';
 export interface BotStyle { efficiency: number; mistakeRate: number; varyRelax: boolean; useSales: boolean }
 
 export const DIFFICULTY_STYLES: Record<Difficulty, BotStyle> = {
-  easy: { efficiency: 0.55, mistakeRate: 0.15, varyRelax: false, useSales: false },
-  normal: { efficiency: 0.7, mistakeRate: 0.08, varyRelax: true, useSales: false },
-  hard: { efficiency: 0.9, mistakeRate: 0.02, varyRelax: true, useSales: true },
+  easy: { efficiency: 0.6, mistakeRate: 0.15, varyRelax: false, useSales: false },
+  normal: { efficiency: 0.77, mistakeRate: 0.08, varyRelax: true, useSales: false },
+  hard: { efficiency: 0.95, mistakeRate: 0.01, varyRelax: true, useSales: true },
 };
 /** A good-player stand-in for balance checks. */
 export const PROXY_STYLE: BotStyle = { efficiency: 1, mistakeRate: 0, varyRelax: true, useSales: true };
@@ -31,6 +32,7 @@ export const ROUTINE_STYLE: BotStyle = { efficiency: 1, mistakeRate: 0, varyRela
 export interface BotStep { action: Action; path?: Point[]; messages: string[] }
 
 const MAX_ACTIONS = 60;
+const SLACK_EFFICIENCY = 0.5;
 const POSSESSION_PRIORITY: ItemId[] = [
   'fridge', 'bed', 'tv', 'pager', 'bicycle', 'computer', 'vcr', 'couch', 'stereo', 'microwave', 'used_car', 'lamp', 'rug',
 ];
@@ -107,20 +109,36 @@ function acquire(s: GameState, a: ActorState, id: ItemId, cushion: number): Acti
   return fund(a, ITEMS[id].shop, 0, price + cushion, price, { type: 'buyItem', item: id });
 }
 
-function educationRule(a: ActorState, ctx: { steps: BotStep[] }, pending: boolean): Action | null {
+function educationRule(s: GameState, a: ActorState, ctx: { steps: BotStep[] }, pending: boolean): Action | null {
   const track = a.botTrack as Track;
   if (!a.enrolled) {
     const course = TRACK_COURSES[track].find(c => !a.completedCourses.includes(c));
-    if (pending || !course || canEnroll(a, course) !== null) return null;
+    // Tuition beyond what the education and career goals need is money not made.
+    const g = s.settings.goals;
+    if (eduPoints(a) >= g.education && careerRank(a) >= g.career) return null;
+    if (pending || a.loan > 0 || !course || canEnroll(a, course) !== null) return null;
     const cost = COURSES[course].cost;
-    return fund(a, 'college', 0, cost + 100, cost, { type: 'enroll', course });
+    return fund(a, 'college', 0, cost + 100 + rentReserve(a), cost, { type: 'enroll', course });
   }
   if (ctx.steps.filter(st => st.action.type === 'attendClass').length >= 2) return null;
   const place = ownsItem(a, 'computer') ? homePlace(a) : 'college';
   return at(a, place, B.CLASS_SESSION_HOURS, { type: 'attendClass' });
 }
 
-function housingRule(a: ActorState): Action | null {
+/** One rent's worth of funds left untouched by discretionary spending, so rent never bounces. */
+function rentReserve(a: ActorState): number {
+  return APARTMENTS[a.apartment].rent;
+}
+
+/** Take the cash on hand (less a little for food) to the bank and pay the loan down. */
+function repayRule(a: ActorState): Action | null {
+  const amount = Math.min(a.loan, a.cash - B.DINER_MEAL_PRICE * 2);
+  if (a.loan <= 0 || amount <= 0) return null;
+  return at(a, 'bank', 0, { type: 'repay', amount });
+}
+
+function housingRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null {
+  if (a.loan > 0 || ctx.steps.some(st => st.action.type === 'moveApartment')) return null;
   const next: ApartmentId | undefined = APARTMENT_ORDER[APARTMENT_ORDER.indexOf(a.apartment) + 1];
   if (!next) return null;
   const rent = APARTMENTS[next].rent;
@@ -131,23 +149,23 @@ function possessionRule(s: GameState, a: ActorState, style: BotStyle): Action | 
   const wantsComputer = a.botTrack === 'tech' || a.enrolled !== null;
   const room = (id: ItemId) => !ITEMS[id].usesSlot || slotsUsed(a) < APARTMENTS[a.apartment].maxItems;
   const wanted = (id: ItemId) =>
-    !ownsItem(a, id) && (id !== 'computer' || wantsComputer) && room(id) && a.cash + a.savings >= itemPrice(s, id) + 300;
+    !ownsItem(a, id) && (id !== 'computer' || wantsComputer) && room(id) && a.cash + a.savings >= itemPrice(s, id) + 300 + rentReserve(a);
   const sale = s.sale.itemId;
   const id = style.useSales && POSSESSION_PRIORITY.includes(sale) && wanted(sale)
     ? sale
     : POSSESSION_PRIORITY.find(wanted);
-  return id ? acquire(s, a, id, 300) : null;
+  return id && a.loan <= 0 ? acquire(s, a, id, 300 + rentReserve(a)) : null;
 }
 
 function nextProperty(a: ActorState): PropertyId | null {
-  if (!realEstateUnlocked(a)) return null;
+  if (a.loan > 0 || !realEstateUnlocked(a)) return null;
   const cheapest = Object.values(PROPERTIES).filter(p => !a.properties.includes(p.id)).sort((x, y) => x.price - y.price)[0];
   return cheapest && a.cash + a.savings >= cheapest.price + 2000 ? cheapest.id : null;
 }
 
 function bankingRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null {
   // Never deposit straight after a withdrawal: the withdrawn cash is for the purchase that follows.
-  if (a.cash <= 1000 || nextProperty(a) !== null || ctx.steps[ctx.steps.length - 1]?.action.type === 'withdraw') return null;
+  if (a.loan > 0 || a.cash <= 1000 || nextProperty(a) !== null || ctx.steps[ctx.steps.length - 1]?.action.type === 'withdraw') return null;
   return at(a, 'bank', 0, { type: 'deposit', amount: a.cash - 300 });
 }
 
@@ -182,27 +200,31 @@ function workRule(a: ActorState): Action | null {
 
 function foodRule(a: ActorState): Action | null {
   if (a.ateThisWeek || a.groceries > 0) return null;
-  const fridgeCost = B.FRIDGE_CAPACITY_WEEKS * Math.round(B.GROCERY_WEEK_PRICE * (ownsItem(a, 'microwave') ? 1 - B.MICROWAVE_GROCERY_DISCOUNT : 1));
+  const fridgeCost = B.FRIDGE_CAPACITY_WEEKS * groceryPrice(a);
   if (ownsItem(a, 'fridge') && a.cash >= fridgeCost) {
     const buy = at(a, 'mart', 0, { type: 'buyGroceries', weeks: B.FRIDGE_CAPACITY_WEEKS });
     if (buy) return buy;
   }
-  return a.cash >= B.DINER_MEAL_PRICE ? at(a, 'diner', 1, { type: 'eatMeal' }) : null;
+  return a.cash >= B.DINER_MEAL_PRICE ? at(a, 'diner', B.MEAL_HOURS, { type: 'eatMeal' }) : null;
 }
 
 /** The next action the bot would take, or null when it is done for the week. */
-export function planNextAction(s: GameState, actorId: ActorId, style: BotStyle, rng: Rng, ctx: { steps: BotStep[] }): Action | null {
-  const a = getActor(s, actorId);
-  if (a.hoursLeft <= B.WEEK_HOURS * (1 - style.efficiency)) return null;
-  if (rng.chance(style.mistakeRate)) return null;
+export function planNextAction(s: GameState, actorId: ActorId, style: BotStyle, ctx: { steps: BotStep[] }): Action | null {
+  const real = getActor(s, actorId);
+  // Rules plan against a view whose hours stop at the efficiency cutoff, so no trip starts that
+  // the bot would abandon on arrival. The chosen action is applied to the real state.
+  const floor = Math.round(B.WEEK_HOURS * (1 - style.efficiency));
+  if (real.hoursLeft <= floor) return null;
+  const a: ActorState = { ...real, hoursLeft: real.hoursLeft - floor };
   if (!a.botTrack) return null;
   // While a property purchase is pending its cash is earmarked: housing, possessions and the
   // deposit sweep stand down so the bot goes straight to the realty.
   const pending = nextProperty(a) !== null;
   return foodRule(a)
     ?? jobRule(s, a)
-    ?? educationRule(a, ctx, pending)
-    ?? (pending ? null : housingRule(a))
+    ?? repayRule(a)
+    ?? educationRule(s, a, ctx, pending)
+    ?? (pending ? null : housingRule(a, ctx))
     ?? (pending ? null : possessionRule(s, a, style))
     ?? (pending ? null : bankingRule(a, ctx))
     ?? realEstateRule(a)
@@ -217,9 +239,11 @@ export function runBotWeek(state: GameState, actorId: ActorId, style: BotStyle):
   const actor = getActor(s, actorId);
   if (!actor.botTrack) actor.botTrack = rng.pick<Track>(['business', 'tech']);
   const steps: BotStep[] = [];
+  // A mistake is a slack week: the bot gives up on the week once half of it is gone.
+  const weekStyle = rng.chance(style.mistakeRate) ? { ...style, efficiency: Math.min(style.efficiency, SLACK_EFFICIENCY) } : style;
   let illegal = 0;
   while (steps.length < MAX_ACTIONS) {
-    const action = planNextAction(s, actorId, style, rng, { steps });
+    const action = planNextAction(s, actorId, weekStyle, { steps });
     if (!action) break;
     const from = getActor(s, actorId).location;
     s.rngState = rng.state;
