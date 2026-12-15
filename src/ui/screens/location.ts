@@ -17,7 +17,7 @@ import { PALETTE } from '../../render/palette';
 import { SPRITES } from '../../render/sprites';
 import { rasterize } from '../../render/raster';
 import { h } from '../dom';
-import { money } from '../hud';
+import { money, rentLabel } from '../hud';
 
 const line = (text: string) => h('div', { class: 'info-line' }, text);
 
@@ -50,7 +50,7 @@ function homePanel(place: PlaceId) {
     return h('div', { class: 'info-panel home' },
       line(`Groceries: ${a.groceries} week${a.groceries === 1 ? '' : 's'}`),
       line(`Possessions: ${items.length ? items.join(', ') : 'None'}`),
-      line(`Next rent: ${money(APARTMENTS[a.apartment].rent)} ${wk <= 0 ? 'due this week' : `due in ${wk} wk`}`));
+      line(`Next rent: ${rentLabel(APARTMENTS[a.apartment].rent)} ${wk <= 0 ? 'due this week' : `due in ${wk} wk`}`));
   };
 }
 
@@ -60,7 +60,7 @@ function rentalsPanel(_s: GameState, a: ActorState): HTMLElement {
   return h('div', { class: 'info-panel rentals' },
     ...Object.values(APARTMENTS).map((apt) =>
       h('div', { class: 'apt-row', 'data-apartment': apt.id },
-        `${apt.name}: ${money(apt.rent)}/mo, theft risk ${risk(apt.theftChance)}, room for ${apt.maxItems} items`,
+        `${apt.name}: ${rentLabel(apt.rent)}, theft risk ${risk(apt.theftChance)}, room for ${apt.maxItems} items`,
         apt.id === a.apartment ? h('strong', {}, ' (your place)') : null)));
 }
 

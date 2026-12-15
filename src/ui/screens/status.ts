@@ -6,7 +6,7 @@ import { APARTMENTS } from '../../content/apartments';
 import { ITEMS } from '../../content/items';
 import { PROPERTIES } from '../../content/properties';
 import { h } from '../dom';
-import { money } from '../hud';
+import { money, rentLabel } from '../hud';
 import { ownsItem } from '../../engine/actor';
 import { B } from '../../content/balance';
 import type { ActorState } from '../../engine/types';
@@ -48,7 +48,7 @@ export function renderStatus(s: GameState, onClose: () => void): HTMLElement {
         row('Job', job ? `${jobTitle(job)}, ${money(Math.round(job.wage * a.wageMultiplier))}/hr` : 'No job'),
         row('Courses', list(a.completedCourses.map((c) => COURSES[c].name))),
         row('Food', foodLine(a)),
-        row('Home', `${apt.name}, ${money(apt.rent)} rent`),
+        row('Home', `${apt.name}, rent ${rentLabel(apt.rent)}`),
         row('Possessions', list(items)),
         row('Properties', list(a.properties.map((p) => PROPERTIES[p].name))),
         row('Cash', money(a.cash)),

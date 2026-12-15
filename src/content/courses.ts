@@ -15,7 +15,8 @@ export const COURSES: Record<CourseId, Course> = {
 };
 
 export const TRACK_COURSES: Record<Track, CourseId[]> = {
-  service: ['ged', 'food_safety', 'restaurant_mgmt'],
+  // Every course the track's jobs need, in study order (the service top rung needs the Business Diploma).
+  service: ['ged', 'food_safety', 'restaurant_mgmt', 'bookkeeping', 'business_diploma'],
   business: ['ged', 'bookkeeping', 'business_diploma', 'business_degree', 'mba'],
   tech: ['ged', 'intro_computers', 'programming_diploma', 'cs_degree', 'masters_eng'],
 };

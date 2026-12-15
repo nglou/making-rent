@@ -2,17 +2,24 @@ import type { GameState } from '../engine/types';
 import { goalProgress } from '../engine/goals';
 import { ownsItem } from '../engine/actor';
 import { B } from '../content/balance';
+import { APARTMENTS } from '../content/apartments';
 import { h } from './dom';
 
 export function money(n: number): string {
   return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US')}`;
 }
 
+/** "$640 / 4 wks ($160/wk)": the bill and what it comes to each week. */
+export function rentLabel(rent: number): string {
+  return `${money(rent)} / ${B.RENT_PERIOD_WEEKS} wks (${money(Math.round(rent / B.RENT_PERIOD_WEEKS))}/wk)`;
+}
+
 function rentText(s: GameState): string {
   const a = s.player;
   if (a.rentMissed > 0) return 'Rent OVERDUE';
   const n = a.rentDueWeek - s.week;
-  return n <= 0 ? 'Rent due this week' : `Rent due in ${n} wk`;
+  const amt = money(APARTMENTS[a.apartment].rent);
+  return n <= 0 ? `Rent due this week (${amt})` : `Rent due in ${n} wk (${amt})`;
 }
 
 export interface HudHandlers { onPager?(): void }

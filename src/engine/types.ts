@@ -12,14 +12,14 @@ export type CourseId =
   | 'ged' | 'food_safety' | 'restaurant_mgmt' | 'bookkeeping' | 'business_diploma'
   | 'business_degree' | 'mba' | 'intro_computers' | 'programming_diploma' | 'cs_degree' | 'masters_eng';
 export type JobId =
-  | 'dishwasher' | 'line_cook' | 'shift_manager' | 'restaurant_manager'
+  | 'dishwasher' | 'line_cook' | 'shift_manager' | 'restaurant_manager' | 'franchise_director'
   | 'stock_clerk' | 'video_supervisor' | 'bank_teller' | 'loan_officer' | 'executive'
   | 'sales_associate' | 'repair_tech' | 'network_tech' | 'programmer' | 'senior_engineer' | 'cto';
 export type ApartmentId = 'room' | 'studio' | 'flat' | 'penthouse';
 export type ItemId =
   | 'fridge' | 'microwave' | 'tv' | 'vcr' | 'computer' | 'stereo' | 'pager' | 'bed' | 'couch'
   | 'lamp' | 'rug' | 'casual_clothes' | 'smart_clothes' | 'business_suit' | 'bicycle' | 'used_car';
-export type PropertyId = 'duplex' | 'corner_shop' | 'lake_cabin' | 'apartment_block';
+export type PropertyId = 'garage_unit' | 'duplex' | 'corner_shop' | 'lake_cabin' | 'apartment_block';
 export type ItemCategory = 'appliance' | 'furniture' | 'electronics' | 'clothing' | 'vehicle' | 'gadget';
 
 export interface Goals { wealth: number; happiness: number; education: number; career: number }
