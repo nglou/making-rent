@@ -17,8 +17,11 @@ export class MapView {
   private cb: (p: PlaceId) => void = () => {};
   private finish: (() => void) | null = null;
 
+  private onResize = (): void => { if (this.last && !this.finish) this.draw(this.last); };
+
   constructor(private canvas: HTMLCanvasElement) {
     canvas.addEventListener('click', (e) => this.onClick(e));
+    if (typeof window !== 'undefined') window.addEventListener('resize', this.onResize);
   }
 
   private context(): CanvasRenderingContext2D | null {
@@ -30,13 +33,13 @@ export class MapView {
 
   onBuildingClick(cb: (p: PlaceId) => void): void { this.cb = cb; }
 
-  /** Largest integer scale that fits the container (width) and the window (height). */
-  private fitScale(): number {
+  /** Display zoom (may be fractional) that fits the container (width) and the window (height). */
+  private fitZoom(): number {
     const w = this.canvas.parentElement?.clientWidth || 0;
     const hgt = (typeof window !== 'undefined' ? window.innerHeight : 0) - 220;
-    let s = w > 0 ? Math.floor(w / (TOWN.cols * TILE)) : 1;
-    if (hgt > 0) s = Math.min(s, Math.floor(hgt / (TOWN.rows * TILE)));
-    return Math.max(1, s);
+    let z = w > 0 ? w / (TOWN.cols * TILE) : 1;
+    if (hgt > 0) z = Math.min(z, hgt / (TOWN.rows * TILE));
+    return Math.max(1, z);
   }
 
   private doorOf(place: PlaceId): Point {
@@ -78,15 +81,18 @@ export class MapView {
     this.last = s;
     const ctx = this.context();
     if (!ctx) return;
-    this.scale = this.fitScale();
+    // Draw at the next whole-number scale, then let CSS size the canvas to the exact fit
+    // (image-rendering: pixelated keeps it crisp). Clicks map back via the bounding rect.
+    const zoom = this.fitZoom();
+    this.scale = Math.ceil(zoom);
     const w = TOWN.cols * TILE * this.scale;
     const hgt = TOWN.rows * TILE * this.scale;
     if (this.canvas.width !== w || this.canvas.height !== hgt) {
       this.canvas.width = w;
       this.canvas.height = hgt;
-      this.canvas.style.width = `${w}px`;
-      this.canvas.style.height = `${hgt}px`;
     }
+    this.canvas.style.width = `${Math.floor(TOWN.cols * TILE * zoom)}px`;
+    this.canvas.style.height = `${Math.floor(TOWN.rows * TILE * zoom)}px`;
     this.paint(null);
   }
 
@@ -108,6 +114,7 @@ export class MapView {
 
   /** Stop for good: end any walk without painting. Call when the town screen is replaced. */
   dispose(): void {
+    if (typeof window !== 'undefined') window.removeEventListener('resize', this.onResize);
     this.last = null;
     this.finish?.();
   }

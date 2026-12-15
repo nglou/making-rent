@@ -10,7 +10,7 @@ html, body {
   font-family: 'VT323', monospace;
   font-size: 24px;
 }
-#app { min-width: 960px; margin: 0 auto; max-width: 1100px; padding: 16px; box-sizing: border-box; }
+#app { min-width: 960px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
 canvas { image-rendering: pixelated; }
 .screen { text-align: center; }
 h1 { font-size: 72px; margin: 40px 0 0; color: var(--c-Y, #fbe033); text-shadow: 4px 4px 0 var(--c-b, #1a3a8f); }
@@ -42,7 +42,7 @@ input[type=text], input[type=number] {
 .bar { display: inline-block; width: 160px; height: 14px; border: 2px solid var(--c-D, #5a5f73); vertical-align: middle; }
 .bar-fill { display: block; height: 100%; background: var(--c-Y, #fbe033); }
 .town-main { display: flex; gap: 16px; align-items: flex-start; }
-.map-wrap { flex: 1; }
+.map-wrap { flex: 1; min-width: 0; }
 .map-wrap canvas { display: block; cursor: pointer; }
 .panel-slot { width: 260px; }
 .goal-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
