@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi } from 'vitest';
-import { renderStatus } from './status';
+import { renderStatus, foodLine } from './status';
+import { B } from '../../content/balance';
 import { money } from '../hud';
 import { newTestGame, setPlayer } from '../../engine/testkit';
 import { JOBS } from '../../content/jobs';
@@ -38,5 +39,19 @@ describe('rival status', () => {
     expect(renderStatus(s, () => {}).textContent).toContain(`${s.rival!.name}'s progress`);
     expect(renderStatus({ ...s, rival: null }, () => {}).textContent).not.toContain("'s progress");
     expect(renderStatus({ ...s, phase: 'sandbox' }, () => {}).textContent).not.toContain("'s progress");
+  });
+});
+
+describe('food line', () => {
+  const fridge = { uid: 1, itemId: 'fridge' as const, weeksLeft: null };
+  it('counts weeks of groceries and the fridge capacity', () => {
+    const s = setPlayer(newTestGame(), { groceries: 2, items: [fridge] });
+    expect(foodLine(s.player)).toBe(`2 weeks of groceries (fridge holds ${B.FRIDGE_CAPACITY_WEEKS})`);
+    expect(renderStatus(s, () => {}).textContent).toContain(foodLine(s.player));
+  });
+  it('warns that groceries spoil without a fridge, and notes a diner meal', () => {
+    const p = setPlayer(newTestGame(), { groceries: 1, items: [], ateThisWeek: true }).player;
+    expect(foodLine(p)).toBe('1 week of groceries (no fridge: spoils at End Week), ate at the diner this week');
+    expect(foodLine({ ...p, groceries: 0, ateThisWeek: false })).toBe('No groceries');
   });
 });

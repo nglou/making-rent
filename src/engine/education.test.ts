@@ -6,6 +6,7 @@ import { jobEligibility } from './career';
 import { placeActions } from './placeActions';
 import { homePlace, eduPoints } from './actor';
 import { COURSES } from '../content/courses';
+import { JOBS } from '../content/jobs';
 import { APARTMENTS } from '../content/apartments';
 import { B } from '../content/balance';
 import type { CourseId, GameState } from './types';
@@ -119,6 +120,19 @@ describe('attendClass', () => {
 });
 
 describe('menus', () => {
+  it('at your workplace Work comes before Apply, and Apply labels carry the wage', () => {
+    const job = Object.values(JOBS).find((j) => j.place !== 'employment')!;
+    const s = setPlayer(newTestGame(), { location: job.place, job: job.id });
+    const opts = placeActions(s, 'player', job.place);
+    const firstWork = opts.findIndex((o) => o.group === 'Work');
+    const firstJobs = opts.findIndex((o) => o.group === 'Jobs');
+    expect(firstWork).toBeGreaterThanOrEqual(0);
+    expect(firstWork).toBeLessThan(firstJobs);
+    for (const o of opts) {
+      if (o.action.type === 'applyJob') expect(o.label).toContain(`$${JOBS[o.action.job].wage}/hr`);
+    }
+  });
+
   it('college offers enroll only for open courses (prereqs met, not completed) and attendClass', () => {
     const done: CourseId[] = ['ged'];
     const s = atCollege({ completedCourses: done });

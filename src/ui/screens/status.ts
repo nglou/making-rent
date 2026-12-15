@@ -7,6 +7,19 @@ import { ITEMS } from '../../content/items';
 import { PROPERTIES } from '../../content/properties';
 import { h } from '../dom';
 import { money } from '../hud';
+import { ownsItem } from '../../engine/actor';
+import { B } from '../../content/balance';
+import type { ActorState } from '../../engine/types';
+
+/** "2 weeks of groceries (fridge holds 4)"; a diner meal this week is noted too. */
+export function foodLine(a: ActorState): string {
+  const n = a.groceries;
+  const stock = n > 0 ? `${n} week${n === 1 ? '' : 's'} of groceries` : 'No groceries';
+  const keep = ownsItem(a, 'fridge')
+    ? ` (fridge holds ${B.FRIDGE_CAPACITY_WEEKS})`
+    : n > 0 ? ' (no fridge: spoils at End Week)' : '';
+  return stock + keep + (a.ateThisWeek ? ', ate at the diner this week' : '');
+}
 
 const row = (label: string, value: string) =>
   h('div', { class: 'status-row' }, h('span', { class: 'status-label' }, label), h('span', {}, value));
@@ -34,6 +47,7 @@ export function renderStatus(s: GameState, onClose: () => void): HTMLElement {
         row('Career', `${m.career} / ${g.career}`),
         row('Job', job ? `${jobTitle(job)}, ${money(Math.round(job.wage * a.wageMultiplier))}/hr` : 'No job'),
         row('Courses', list(a.completedCourses.map((c) => COURSES[c].name))),
+        row('Food', foodLine(a)),
         row('Home', `${apt.name}, ${money(apt.rent)} rent`),
         row('Possessions', list(items)),
         row('Properties', list(a.properties.map((p) => PROPERTIES[p].name))),
