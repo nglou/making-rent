@@ -47,10 +47,20 @@ describe('location screen', () => {
   });
 
   it('disabled buttons are disabled and show the reason', () => {
+    const el = renderLocation(state({ location: 'college' }), 'college', on());
+    const btn = el.querySelector('[data-type=attendClass]') as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(btn.querySelector('.reason')!.textContent).toMatch(/enrolled/i);
+    expect(btn.title).toMatch(/enrolled/i);
+  });
+
+  it('employment Apply buttons leave requirements to the job list (tooltip only)', () => {
     const el = renderLocation(state({ location: 'employment' }), 'employment', on());
     const btn = el.querySelector('[data-type=applyJob][data-job=line_cook]') as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
-    expect(btn.textContent).toMatch(/Food Safety/);
+    expect(btn.querySelector('.reason')).toBeNull();
+    expect(btn.title).toMatch(/Food Safety/);
+    expect(el.querySelector('.job-row[data-job=line_cook]')!.textContent).toMatch(/Food Safety/);
   });
 
   it('a workplace shows job, wage and hours worked', () => {

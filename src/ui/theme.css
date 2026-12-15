@@ -53,6 +53,10 @@ input[type=text], input[type=number] {
 .modal-box { background: var(--c-K, #1b1626); border: 3px solid var(--c-W, #f8f8f8); padding: 16px 24px; }
 .prompt .btn { margin: 0 6px; }
 .status-row { display: flex; gap: 16px; justify-content: space-between; text-align: left; }
+.status-cols { display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: flex-start; justify-content: center; }
+.status-player { flex: 1 1 520px; max-width: 760px; }
+.status-rival { flex: 0 1 420px; }
+.status-rival h3 { margin-top: 0; }
 .status-label { color: var(--c-Y, #fbe033); }
 
 /* Location screens and end flow */
@@ -62,9 +66,17 @@ input[type=text], input[type=number] {
 .job-row .check.ok { color: var(--c-G, #38b83c); }
 .job-row .check.no { color: var(--c-O, #f08a24); }
 .small, .reason { font-size: 0.7em; color: var(--c-O, #f08a24); }
-.option-group { margin: 8px 0; }
 .option-group h3 { margin: 4px 0; color: var(--c-Y, #fbe033); }
-.option { display: block; margin: 4px 0; text-align: left; }
+.option { display: block; width: 100%; margin: 0; text-align: left; }
+/* Location screens use the width: info panels beside the options, options in a grid. */
+.location-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; align-items: start; }
+.location-body.single { grid-template-columns: minmax(0, 1fr); }
+.location-info .info-panel { margin-top: 0; }
+.option-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.option-group h3 { grid-column: 1 / -1; }
+.location-actions > .btn[data-action=leave] { margin-top: 12px; }
+/* Long lists inside info panels (jobs, courses, shop stock) flow into columns. */
+.info-panel.employment, .info-panel.college, .info-panel.shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 16px; }
 .closed { color: var(--c-L, #b8bcc8); }
 .week-summary, .end { max-width: 640px; margin: 0 auto; }
 .sale { color: var(--c-Y, #fbe033); }

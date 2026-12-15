@@ -168,23 +168,27 @@ function suffix(o: ActionOption): string {
   return parts.length ? ` (${parts.join(', ')})` : '';
 }
 
-function optionButton(o: ActionOption, onAction: (a: Action) => void): HTMLElement {
+function optionButton(o: ActionOption, onAction: (a: Action) => void, showReason = true): HTMLElement {
   const a = o.action;
   const extra: Record<string, unknown> = { 'data-type': a.type };
   if (a.type === 'applyJob') extra['data-job'] = a.job;
   if (a.type === 'enroll') extra['data-course'] = a.course;
+  if (!o.enabled && o.reason) extra.title = o.reason;
   return h('button', {
     class: 'btn option', ...extra, disabled: !o.enabled,
     onclick: () => { if (o.enabled) onAction(a); },
-  }, o.label + suffix(o), !o.enabled && o.reason ? h('small', { class: 'reason' }, ` ${o.reason}`) : null);
+  }, o.label + suffix(o), showReason && !o.enabled && o.reason ? h('small', { class: 'reason' }, ` ${o.reason}`) : null);
 }
 
 /** Options grouped under headings; shared by location screens and the Pager. */
-export function renderOptionGroups(options: ActionOption[], onAction: (a: Action) => void): HTMLElement[] {
+export function renderOptionGroups(
+  options: ActionOption[], onAction: (a: Action) => void,
+  showReason: (o: ActionOption) => boolean = () => true,
+): HTMLElement[] {
   const groups = new Map<string, ActionOption[]>();
   for (const o of options) groups.set(o.group, [...(groups.get(o.group) ?? []), o]);
   return [...groups].map(([name, opts]) =>
-    h('div', { class: 'option-group' }, h('h3', {}, name), ...opts.map((o) => optionButton(o, onAction))));
+    h('div', { class: 'option-group' }, h('h3', {}, name), ...opts.map((o) => optionButton(o, onAction, showReason(o)))));
 }
 
 export function renderLocation(
@@ -198,12 +202,17 @@ export function renderLocation(
   const options = placeActions(s, 'player', place);
   const closed = !MENU_BUILDERS[place] && panels.length === 0 && options.length === 0;
 
+  // Two columns on wide screens: what's here (info panels) beside what you can do (options).
   return h('div', { class: 'location-view', 'data-place': place },
     headerCanvas(place),
     h('h2', {}, PLACES[place].name),
-    ...panels,
-    closed && h('p', { class: 'closed' }, 'Closed for renovation — opening soon!'),
-    ...renderOptionGroups(options, on.action),
-    h('button', { class: 'btn', 'data-action': 'leave', onclick: () => on.leave() }, 'Leave'),
+    h('div', { class: panels.length ? 'location-body' : 'location-body single' },
+      panels.length > 0 && h('div', { class: 'location-info' }, ...panels),
+      h('div', { class: 'location-actions' },
+        closed && h('p', { class: 'closed' }, 'Closed for renovation — opening soon!'),
+        // The employment panel already lists each job's missing requirements; don't repeat them on
+        // the Apply buttons (the reason stays in the button's tooltip).
+        ...renderOptionGroups(options, on.action, (o) => !(place === 'employment' && o.action.type === 'applyJob')),
+        h('button', { class: 'btn', 'data-action': 'leave', onclick: () => on.leave() }, 'Leave'))),
   );
 }
