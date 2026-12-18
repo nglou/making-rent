@@ -12,6 +12,7 @@ import { PROPERTIES } from './properties';
 import { GOAL_PRESETS } from './presets';
 import { RIVAL_NAME } from './characters';
 import type { CourseId, Track } from '../engine/types';
+import pkg from '../../package.json';
 
 describe('content integrity', () => {
   it('every course prereq exists and prereq graph has no cycles', () => {
@@ -130,6 +131,10 @@ describe('item resale rules', () => {
     }
     for (const apt of Object.values(APARTMENTS)) expect(apt.comfortCap).toBeGreaterThan(0);
     expect(APARTMENT_ORDER.map(a => APARTMENTS[a].comfortCap)).toEqual([...APARTMENT_ORDER.map(a => APARTMENTS[a].comfortCap)].sort((x, y) => x - y));
+  });
+
+  it('About shows the package version', () => {
+    expect(ABOUT_TEXT).toContain(`Version ${pkg.version}`);
   });
 });
 

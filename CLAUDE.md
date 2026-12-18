@@ -9,7 +9,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Spec (binding authority): `docs/superpowers/specs/2026-12-08-90s-life-sim-design.md`
 - Implementation plan (20 tasks): `docs/superpowers/plans/2026-12-08-making-rent-v1.md`
 
-The game is built task by task from that plan. All 20 tasks are done (v1 is complete): everything through the first playable build (approved 2026-12-09), then the rival bot, the rival's turns in the game, and the balance pass (`scripts/balance.ts` checks the pacing targets), and finally the final build and README. README.md has the live status table. Read a task's section of the plan before working on it.
+The game is built task by task from that plan. All 20 tasks are done (v1 is complete): everything through the first playable build (approved 2026-12-09), then the rival bot, the rival's turns in the game, and the balance pass (`scripts/balance.ts` checks the pacing targets), and finally the final build and README. README.md has the live status table.
+
+v1.1 (late-game ladders) is built on `feat/late-game-ladders`: spec `docs/superpowers/specs/2026-12-18-late-game-ladders-design.md`, plan `docs/superpowers/plans/2026-12-18-late-game-ladders-v1.1.md`. The v1.2 property-market design is approved, and its plan will be written after v1.1 merges. Read a task's section of the plan before working on it.
 
 ## Commands
 
@@ -26,7 +28,7 @@ npm run dev                           # dev server; game at /, art preview at /a
 npm run balance                       # headless pacing report vs the spec targets (scripts/balance.ts); exits 1 on a missed Normal-goal row
 ```
 
-`check-build.mjs` fails the build if `dist/` holds anything besides `index.html`, if the HTML references an external script/link, or if it is ≥ 1,000,000 bytes.
+`check-build.mjs` fails the build if `dist/` holds anything besides `index.html`, if the HTML references an external script/link, or if it is ≥ 1,000,000 bytes. Release artifacts go in the git-ignored `release/` folder, never in `dist/`, which every build wipes (see README "Releasing").
 
 ## Architecture
 
@@ -58,7 +60,7 @@ src/dev      artGallery.ts for the dev-only art.html (never built into dist)
 
 ## Workflow
 
-- Plan execution uses subagent-driven development. The progress ledger lives at `.superpowers/sdd/2026-12-08-making-rent-v1/progress.md`, which is git-ignored and local only. It records task status, rulings that override the plan text (for example, handlers register via a leaf `engine/registry.ts` to avoid a circular import; diner meal 12 / groceries 8), and deferred minor findings. Read it before resuming. SHAs recorded before the 2026-12-08 author rewrite are stale; the ledger maps them.
+- Plan execution uses subagent-driven development. The progress ledger lives at `.superpowers/sdd/2026-12-08-making-rent-v1/progress.md`, which is git-ignored and local only. It records task status, rulings that override the plan text (for example, handlers register via a leaf `engine/registry.ts` to avoid a circular import; diner meal 12 / groceries 8), and deferred minor findings. Read it before resuming. SHAs recorded before the 2026-12-08 author rewrite are stale; the ledger maps them. The v1.1 ledger is `.superpowers/sdd/2026-12-18-late-game-ladders-v1.1/progress.md`.
 - Subagent models: implementer **Sonnet/medium**, per-task reviewer **Opus/medium**, final whole-branch review **Opus/high**.
 - The user decides when to continue. Stop at the plan's checkpoints (after Task 11: first playable) and wherever the user asks.
 - After finishing a task, update the status table in `README.md`.

@@ -33,6 +33,8 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 19 | Balance pass | ✅ Done |
 | 20 | Final build, README, playthrough check | ✅ Done |
 
+v1.1: late-game ladders (see What's new)
+
 ## How to play
 
 Open **`dist/index.html`** by double-clicking it. It runs from disk in any modern browser, with no server, no install and no network. (Run `npm run build` first if `dist/` does not exist yet.)
@@ -46,6 +48,15 @@ Open **`dist/index.html`** by double-clicking it. It runs from disk in any moder
 - The game saves automatically. Use **Continue** on the title screen to resume.
 
 **Saves** live in your browser's `localStorage` (key `making-rent/save`), so they are per browser (some browsers also keep separate saves for each file location). Clearing site data erases them. If the browser blocks storage, the game is still playable but will not save.
+
+## What's new in v1.1
+
+- **Rank 6 jobs** at Tower Plaza: Hospitality Group President ($52/h), Company President ($60/h) and Chief Scientist ($65/h, needs a computer). Each needs 3,600 hours of experience in its track. The headhunter never offers rank 6.
+- **Top courses**, 25 points each: Hospitality Executive Program, Doctorate of Business and PhD in Computer Science.
+- **Nine luxury items:** Waterbed, Video Game Console, Big-Screen TV, Surround Sound System, Pinball Machine, Hot Tub, Grand Piano, Art Collection and Sports Car. Items have their own resale values (the Art Collection keeps 90%). The Hot Tub, Grand Piano and Art Collection need a Flat or better; you can't move down while you own one, and eviction sells them. The Sports Car gives +3 hours a week. The comfort cap is now per apartment: Room 6, Studio 6, Flat 12, Penthouse 20.
+- **New properties:** Westside Strip Mall ($120k) and Midtown Offices ($180k), plus Riverside Office Park ($250k) and Grand Harbor Hotel ($400k) for after you win. Property can be bought with cash plus savings, never with a loan.
+- **New Long goals:** wealth $200,000, happiness 85, education 120, career 6. Short and Normal are unchanged.
+- **Saves:** v1.0 saves load in v1.1 and keep their old goals. v1.1 saves don't open in v1.0.
 
 ## Building and testing
 
@@ -63,6 +74,13 @@ npm run build      # produces dist/index.html: one file, open it directly in a b
 `npm run build` also runs a check that `dist/` holds only `index.html`, that it references no external script or stylesheet, and that it is under 1,000,000 bytes (the build is well under 1 MB).
 
 `npm run balance` simulates 40 seeded games per bot and compares median game length with the pacing targets. The goal presets are in `src/content/presets.ts` and all other tunable numbers are in `src/content/balance.ts`.
+
+## Releasing
+
+1. Run `npm test`, `npm run typecheck`, `npm run balance` (exit 0) and `npm run build`.
+2. Copy `dist/index.html` to `release/making-rent-vX.Y.Z.html` and write `release/RELEASE_NOTES-vX.Y.Z.md`. `release/` is git-ignored. Don't use `dist/`: `check-build.mjs` requires it to hold only `index.html`, and every build wipes it.
+3. Tag the merge commit with `git tag -a vX.Y.Z -m "Making Rent vX.Y.Z"`, then `git push origin main vX.Y.Z` over SSH.
+4. Create the GitHub release in the browser and attach the two files.
 
 ## Art
 

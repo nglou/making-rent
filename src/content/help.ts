@@ -51,4 +51,5 @@ export const ABOUT_TEXT = [
   'Making Rent: a 90s-flavoured life sim. Pay the rent, climb the ladder, beat the rival.',
   'The town, characters, names, text and art are all original.',
   'Your game saves itself in this browser after every action, when the browser allows it.',
+  `Version ${__APP_VERSION__}`,
 ];
