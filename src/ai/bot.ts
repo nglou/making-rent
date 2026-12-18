@@ -34,7 +34,7 @@ export interface BotStep { action: Action; path?: Point[]; messages: string[] }
 
 const MAX_ACTIONS = 60;
 export const SLACK_EFFICIENCY = 0.5;
-const POSSESSION_PRIORITY: ItemId[] = [
+export const POSSESSION_PRIORITY: ItemId[] = [
   'fridge', 'bed', 'tv', 'pager', 'bicycle', 'computer', 'vcr', 'couch', 'stereo', 'microwave', 'used_car', 'lamp', 'rug', 'art_collection', 'sports_car',
 ];
 
@@ -155,9 +155,9 @@ function housingRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null {
  * Items that resell for much less than they cost pull net worth down when bought. The bot holds off
  * on those (loss of BIG_LOSS or more) until the wealth left after that loss is still within reach of the wealth goal.
  */
-const BIG_LOSS = 2000;
-const LUXURY_GOAL_SHARE = 0.75;
-function affordsLoss(s: GameState, a: ActorState, id: ItemId): boolean {
+export const BIG_LOSS = 2000;
+export const LUXURY_GOAL_SHARE = 0.75;
+export function affordsLoss(s: GameState, a: ActorState, id: ItemId): boolean {
   const loss = itemPrice(s, id) - resaleValue(id);
   if (loss < BIG_LOSS) return true;
   return netWorth(a) - loss >= s.settings.goals.wealth * LUXURY_GOAL_SHARE;

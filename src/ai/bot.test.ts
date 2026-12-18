@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DIFFICULTY_STYLES, PROXY_STYLE, ROUTINE_STYLE, SLACK_EFFICIENCY, runBotWeek, runRivalWeek, planNextAction } from './bot';
+import { DIFFICULTY_STYLES, PROXY_STYLE, ROUTINE_STYLE, SLACK_EFFICIENCY, runBotWeek, runRivalWeek, planNextAction, affordsLoss, POSSESSION_PRIORITY, BIG_LOSS, LUXURY_GOAL_SHARE } from './bot';
 import { simulateGame } from './sim';
 import type { BotStyle } from './bot';
 import { createNewGame } from '../engine/state';
@@ -312,8 +312,37 @@ describe('luxury shopping', () => {
     // Afford the car, but with a wealth goal so high that net worth minus the loss falls short of the share.
     s.settings.goals.wealth = 10_000_000;
     const loss = itemPrice(s, car.id) - resaleValue(car.id);
-    expect(netWorth(s.rival!) - loss).toBeLessThan(s.settings.goals.wealth * 0.75);
+    expect(netWorth(s.rival!) - loss).toBeLessThan(s.settings.goals.wealth * LUXURY_GOAL_SHARE);
     const r = runBotWeek(s, 'rival', PROXY_STYLE);
     expect(r.steps.some(st => st.action.type === 'buyItem' && st.action.item === car.id)).toBe(false);
+  });
+
+  describe('the luxury rule keys on loss, not price', () => {
+    const lossOf = (s: ReturnType<typeof rich>, id: keyof typeof ITEMS) => itemPrice(s, id) - resaleValue(id);
+    const unreachable = (s: ReturnType<typeof rich>) => { s.settings.goals.wealth = 10_000_000; };
+
+    it('still buys a pricey item whose loss is small', () => {
+      const s = rich('penthouse', 60000);
+      unreachable(s);
+      // Priced at 10000+ (gated by the old price rule) but losing less than BIG_LOSS on resale.
+      const item = Object.values(ITEMS).find(i => i.price >= 10000 && lossOf(s, i.id) < BIG_LOSS && POSSESSION_PRIORITY.includes(i.id))!;
+      expect(item).toBeDefined();
+      for (const it2 of Object.values(ITEMS)) {
+        if (it2.category !== 'clothing' && it2.id !== item.id) addItem(s.rival!, it2.id);
+      }
+      expect(affordsLoss(s, s.rival!, item.id)).toBe(true);
+      const r = runBotWeek(s, 'rival', PROXY_STYLE);
+      expect(r.state.rival!.items.some(i => i.itemId === item.id)).toBe(true);
+    });
+
+    it('holds off on a cheap item whose loss is large', () => {
+      const s = rich('penthouse', 60000);
+      unreachable(s);
+      // Priced under 10000 (let through by the old price rule) but losing BIG_LOSS or more.
+      const item = Object.values(ITEMS).find(i => i.price < 10000 && lossOf(s, i.id) >= BIG_LOSS)!;
+      expect(item).toBeDefined();
+      expect(netWorth(s.rival!) - lossOf(s, item.id)).toBeLessThan(s.settings.goals.wealth * LUXURY_GOAL_SHARE);
+      expect(affordsLoss(s, s.rival!, item.id)).toBe(false);
+    });
   });
 });
