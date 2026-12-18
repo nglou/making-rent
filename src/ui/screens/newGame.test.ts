@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderNewGame } from './newGame';
 import { GOAL_PRESETS } from '../../content/presets';
 import { JOBS } from '../../content/jobs';
+import { COURSES } from '../../content/courses';
 import type { NewGameOptions } from '../../engine/types';
 
 function setup() {
@@ -48,7 +49,7 @@ describe('new game screen', () => {
     const g = onStart.mock.calls[0][0].goals;
     expect(g.career).toBe(Math.max(...Object.values(JOBS).map((j) => j.rank)));
     expect(g.happiness).toBe(100);
-    expect(g.education).toBe(120);
+    expect(g.education).toBe(Object.values(COURSES).reduce((n, c) => n + c.points, 0));
   });
   it('Hard is passed through', () => {
     const { el, start, onStart } = setup();
