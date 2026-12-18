@@ -1,6 +1,6 @@
 # Property market and renovation: design (v1.2.0)
 
-Date: 2026-12-18. Status: draft for approval. Builds on `2026-12-18-late-game-ladders-design.md` (v1.1.0), which must ship first. Extends `2026-12-08-90s-life-sim-design.md`.
+Date: 2026-12-18. Status: approved 2026-12-18. Its implementation plan will be written after v1.1.0 is merged. Builds on `2026-12-18-late-game-ladders-design.md` (v1.1.0), which must ship first. Extends `2026-12-08-90s-life-sim-design.md`.
 
 ## Why
 

@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The game is built task by task from that plan. All 20 tasks are done (v1 is complete): everything through the first playable build (approved 2026-12-09), then the rival bot, the rival's turns in the game, and the balance pass (`scripts/balance.ts` checks the pacing targets), and finally the final build and README. README.md has the live status table.
 
-v1.1 (late-game ladders) is built on `feat/late-game-ladders`: spec `docs/superpowers/specs/2026-12-18-late-game-ladders-design.md`, plan `docs/superpowers/plans/2026-12-18-late-game-ladders-v1.1.md`. The v1.2 property-market design is approved, and its plan will be written after v1.1 merges. Read a task's section of the plan before working on it.
+v1.1 (late-game ladders) is built and reviewed on `feat/late-game-ladders` (all 9 tasks done, final whole-branch review clean as of 2026-12-18). It waits on the user's Long playthrough, then a `--no-ff` merge to `main` and the `v1.1.0` tag. Its spec is `docs/superpowers/specs/2026-12-18-late-game-ladders-design.md` and its plan is `docs/superpowers/plans/2026-12-18-late-game-ladders-v1.1.md`. The v1.2 property-market design is approved, and its plan will be written after v1.1 merges. Read a task's section of the plan before working on it.
 
 ## Commands
 

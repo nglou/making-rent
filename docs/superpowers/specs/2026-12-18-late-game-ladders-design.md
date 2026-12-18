@@ -1,6 +1,6 @@
 # Late-game ladders: design (v1.1.0)
 
-Date: 2026-12-18. Status: draft for approval, revised after an Opus/high review. Extends `2026-12-08-90s-life-sim-design.md`.
+Date: 2026-12-18. Status: approved 2026-12-18 (revised after an Opus/high review). Implemented on `feat/late-game-ladders`: all 9 tasks done, and the final review is clean. It waits on the user's Long playthrough before the v1.1.0 merge. As shipped, rank 6 needs 3,600 experience and Long is `{200000, 85, 120, 6}`; see the README "What's new in v1.1". Extends `2026-12-08-90s-life-sim-design.md`.
 
 ## Why
 

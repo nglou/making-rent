@@ -33,7 +33,26 @@ The whole game ships as a **single self-contained HTML file** (under 1 MB) that 
 | 19 | Balance pass | ✅ Done |
 | 20 | Final build, README, playthrough check | ✅ Done |
 
-v1.1: late-game ladders (see [What's new in v1.1](#whats-new-in-v11))
+### v1.1: late-game ladders
+
+**Built and reviewed: 9 of 9 tasks done, final whole-branch review clean.** It is on the branch `feat/late-game-ladders` and waits on a Long playthrough before it is merged and released as v1.1.0. See [What's new in v1.1](#whats-new-in-v11) and the [v1.1 plan](docs/superpowers/plans/2026-12-18-late-game-ladders-v1.1.md).
+
+| # | Task | Status |
+|---|---|---|
+| 1 | Rank 6 jobs and top courses | ✅ Done |
+| 2–3 | Item resale, minimum apartment, bonus hours, comfort cap; luxury items and the rival's shopping | ✅ Done |
+| 4 | Moving down and eviction with luxury items | ✅ Done |
+| 5 | Mid-tier and sandbox real estate, paid from savings | ✅ Done |
+| 6 | Save version 2 (loads v1 saves) | ✅ Done |
+| 7 | Balance report: the Long "tail" row | ✅ Done |
+| 8 | Balance pass for the new Long preset | ✅ Done |
+| 9 | Version in About, README, release layout | ✅ Done |
+| — | Final review fixes: shop tags, Status experience row, v1.0 save fixture | ✅ Done |
+| — | Long playthrough, then merge and tag v1.1.0 | ⏳ Waiting on the playthrough |
+
+### v1.2: property market and renovation
+
+The design is approved ([spec](docs/superpowers/specs/2026-12-18-property-market-design.md)). Its plan will be written after v1.1 is merged.
 
 ## How to play
 
