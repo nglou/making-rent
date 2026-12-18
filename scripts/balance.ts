@@ -15,15 +15,23 @@ function percentile(sorted: number[], p: number): number {
 }
 
 /** Weeks for every seed; seeds that never finish count as MAX_WEEKS + 1 so they sort last. */
-function run(goals: Goals, style: BotStyle): { weeks: number[]; finished: number } {
+function run(goals: Goals, style: BotStyle): { weeks: number[]; finished: number; tails: number[]; shares: number[] } {
   const weeks: number[] = [];
+  const tails: number[] = [];
+  const shares: number[] = [];
   let finished = 0;
   for (const seed of SEEDS) {
     const r = simulateGame({ seed, goals, style, maxWeeks: MAX_WEEKS });
-    if (r.weeksToGoals !== null) finished++;
+    if (r.weeksToGoals !== null) {
+      finished++;
+      const g = r.goalWeeks;
+      const tail = r.weeksToGoals - Math.max(g.happiness ?? 0, g.education ?? 0, g.career ?? 0);
+      tails.push(tail);
+      shares.push(tail / r.weeksToGoals);
+    }
     weeks.push(r.weeksToGoals ?? MAX_WEEKS + 1);
   }
-  return { weeks: weeks.sort((x, y) => x - y), finished };
+  return { weeks: weeks.sort((x, y) => x - y), finished, tails: tails.sort((x, y) => x - y), shares: shares.sort((x, y) => x - y) };
 }
 
 function row(name: string, goals: Goals, style: BotStyle, lo: number, hi: number, gating: boolean, minPct = 0, target?: string): Row {
@@ -32,6 +40,13 @@ function row(name: string, goals: Goals, style: BotStyle, lo: number, hi: number
   const pct = (100 * finished) / SEEDS.length;
   const ok = median >= lo && median <= hi && pct >= minPct;
   return { name, median, p10: percentile(weeks, 0.1), p90: percentile(weeks, 0.9), pct, ok, gating, target: target ?? (hi === Infinity ? `≥${lo}` : `${lo}-${hi}`) };
+}
+
+/** AIM row: weeks from the last non-wealth goal to the win (the work-and-deposit grind). Median tail in the median column, median share in the target column. */
+function tailRow(name: string, goals: Goals, style: BotStyle, maxShare: number): Row {
+  const { tails, shares, finished } = run(goals, style);
+  const medianShare = percentile(shares, 0.5);
+  return { name, median: percentile(tails, 0.5), p10: percentile(tails, 0.1), p90: percentile(tails, 0.9), pct: (100 * finished) / SEEDS.length, ok: medianShare <= maxShare, gating: false, target: `${(100 * medianShare).toFixed(0)}% (<=${100 * maxShare}%)` };
 }
 
 const normal = GOAL_PRESETS.normal;
@@ -45,6 +60,7 @@ const routine = row('ROUTINE normal', normal, ROUTINE_STYLE, proxy.median + 1, I
 rows.push(routine);
 rows.push(row('PROXY short', GOAL_PRESETS.short, PROXY_STYLE, 25, 40, false));
 rows.push(row('PROXY long', GOAL_PRESETS.long, PROXY_STYLE, 120, 180, false));
+rows.push(tailRow('PROXY long tail', GOAL_PRESETS.long, PROXY_STYLE, 0.35));
 
 const pad = (v: string | number, n: number) => String(v).padEnd(n);
 console.log(`Balance report: seeds 1..${SEEDS.length}, maxWeeks ${MAX_WEEKS}`);
