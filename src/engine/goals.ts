@@ -1,14 +1,12 @@
 import type { ActorState, Goals } from './types';
-import { careerRank, eduPoints } from './actor';
-import { B } from '../content/balance';
-import { ITEMS } from '../content/items';
+import { careerRank, eduPoints, resaleValue } from './actor';
 import { PROPERTIES } from '../content/properties';
 
-/** Cash + savings + property prices + item pawn value - loan. (Task 13 may refactor onto pawnValue.) */
+/** Cash + savings + property prices + item resale value - loan. */
 export function netWorth(a: ActorState): number {
   let n = a.cash + a.savings - a.loan;
   for (const p of a.properties) n += PROPERTIES[p].price;
-  for (const i of a.items) n += Math.round(ITEMS[i.itemId].price * B.PAWN_SELL_RATE);
+  for (const i of a.items) n += resaleValue(i.itemId);
   return n;
 }
 

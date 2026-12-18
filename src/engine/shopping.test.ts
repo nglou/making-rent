@@ -7,7 +7,7 @@ import { placeActions } from './placeActions';
 import { travelHours } from '../map/path';
 import { TOWN } from '../map/townMap';
 import { ITEMS } from '../content/items';
-import { APARTMENTS } from '../content/apartments';
+import { APARTMENTS, APARTMENT_TIER } from '../content/apartments';
 import { PLACES } from '../content/places';
 import { B } from '../content/balance';
 import type { GameState, PlaceId } from './types';
@@ -18,6 +18,17 @@ const withSale = (s: GameState, itemId: keyof typeof ITEMS, pct: number): GameSt
   c.sale = { itemId, pct };
   return c;
 };
+
+describe('minimum apartment', () => {
+  const gated = Object.values(ITEMS).find(i => i.minApartment)!;
+  it("refuses an item above the actor's apartment with \"Needs a Flat or better\"", () => {
+    const min = gated.minApartment!;
+    const studio = at(gated.shop, { apartment: 'studio' });
+    expect(fail(studio, { type: 'buyItem', item: gated.id })).toBe(`Needs a ${APARTMENT_TIER[min]} or better`);
+    const ok = act(at(gated.shop, { apartment: min }), { type: 'buyItem', item: gated.id });
+    expect(ownsItem(ok.player, gated.id)).toBe(true);
+  });
+});
 
 describe('buyItem', () => {
   it('charges itemPrice and raises happiness by comfort', () => {

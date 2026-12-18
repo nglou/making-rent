@@ -161,6 +161,33 @@ describe('stepHappiness', () => {
   });
 });
 
+describe('comfort cap and bonus hours', () => {
+  const comfortGain = (apartment: 'studio' | 'penthouse') => {
+    const s = fed({ happiness: 50, rentDueWeek: 99, apartment, items: [] });
+    s.player.location = APARTMENTS[apartment].place;
+    for (const it2 of Object.values(ITEMS)) if (it2.comfort > 0 && !s.player.items.some(i => i.itemId === it2.id)) addItem(s.player, it2.id);
+    const comfort = s.player.items.reduce((n, i) => n + ITEMS[i.itemId].comfort, 0);
+    const end = endWeek(s).state.player;
+    return { comfort, delta: end.happiness - 50 + B.HAPPINESS_DRIFT - APARTMENTS[apartment].weeklyHappiness - B.END_AT_HOME_BONUS };
+  };
+
+  it("comfort counts up to the apartment's comfortCap", () => {
+    for (const apt of ['studio', 'penthouse'] as const) {
+      const { comfort, delta } = comfortGain(apt);
+      expect(comfort).toBeGreaterThan(APARTMENTS[apt].comfortCap);
+      expect(delta).toBe(APARTMENTS[apt].comfortCap);
+    }
+    expect(APARTMENTS.penthouse.comfortCap).toBeGreaterThan(APARTMENTS.studio.comfortCap);
+  });
+
+  it("owned bonusHours add to next week's hours", () => {
+    const item = Object.values(ITEMS).find(i => i.bonusHours)!;
+    const s = fed({ rentDueWeek: 99, items: [] });
+    addItem(s.player, item.id);
+    expect(endWeek(s).state.player.hoursLeft).toBe(B.WEEK_HOURS + item.bonusHours!);
+  });
+});
+
 describe('stepReset and week advance', () => {
   it('increments week, resets location, clears weekly lists, rerolls pawn stock', () => {
     const s = fed({

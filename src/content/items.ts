@@ -17,4 +17,13 @@ export const ITEMS: Record<ItemId, Item> = {
   business_suit: { id: 'business_suit', name: 'Business Suit', category: 'clothing', shop: 'mart', price: 400, comfort: 0, usesSlot: false, stealable: false, dressLevel: 3, wearWeeks: 39 },
   bicycle: { id: 'bicycle', name: 'Bicycle', category: 'vehicle', shop: 'wheels', price: 150, comfort: 1, usesSlot: false, stealable: true, speed: 2 },
   used_car: { id: 'used_car', name: 'Used Car', category: 'vehicle', shop: 'wheels', price: 2500, comfort: 2, usesSlot: false, stealable: false, speed: 4, upkeep: 25 },
+  waterbed: { id: 'waterbed', name: 'Waterbed', category: 'furniture', shop: 'furniture', price: 900, comfort: 2, usesSlot: true, stealable: false, resale: 0.4 },
+  game_console: { id: 'game_console', name: 'Video Game Console', category: 'electronics', shop: 'computers', price: 300, comfort: 1, usesSlot: true, stealable: true, resale: 0.4 },
+  big_screen_tv: { id: 'big_screen_tv', name: 'Big-Screen TV', category: 'electronics', shop: 'computers', price: 2000, comfort: 3, usesSlot: true, stealable: true, resale: 0.4 },
+  surround_sound: { id: 'surround_sound', name: 'Surround Sound System', category: 'electronics', shop: 'computers', price: 1800, comfort: 2, usesSlot: true, stealable: true, resale: 0.4 },
+  pinball: { id: 'pinball', name: 'Pinball Machine', category: 'furniture', shop: 'furniture', price: 3000, comfort: 3, usesSlot: true, stealable: false, resale: 0.6 },
+  hot_tub: { id: 'hot_tub', name: 'Hot Tub', category: 'furniture', shop: 'furniture', price: 5000, comfort: 4, usesSlot: true, stealable: false, resale: 0.5, minApartment: 'flat' },
+  grand_piano: { id: 'grand_piano', name: 'Grand Piano', category: 'furniture', shop: 'furniture', price: 8000, comfort: 4, usesSlot: true, stealable: false, resale: 0.7, minApartment: 'flat' },
+  art_collection: { id: 'art_collection', name: 'Art Collection', category: 'furniture', shop: 'furniture', price: 12000, comfort: 5, usesSlot: true, stealable: false, resale: 0.9, minApartment: 'flat' },
+  sports_car: { id: 'sports_car', name: 'Sports Car', category: 'vehicle', shop: 'wheels', price: 25000, comfort: 4, usesSlot: false, stealable: false, speed: 4, upkeep: 60, resale: 0.5, bonusHours: 3 },
 };

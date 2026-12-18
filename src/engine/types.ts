@@ -20,7 +20,9 @@ export type JobId =
 export type ApartmentId = 'room' | 'studio' | 'flat' | 'penthouse';
 export type ItemId =
   | 'fridge' | 'microwave' | 'tv' | 'vcr' | 'computer' | 'stereo' | 'pager' | 'bed' | 'couch'
-  | 'lamp' | 'rug' | 'casual_clothes' | 'smart_clothes' | 'business_suit' | 'bicycle' | 'used_car';
+  | 'lamp' | 'rug' | 'casual_clothes' | 'smart_clothes' | 'business_suit' | 'bicycle' | 'used_car'
+  | 'waterbed' | 'game_console' | 'big_screen_tv' | 'surround_sound' | 'pinball' | 'hot_tub' | 'grand_piano'
+  | 'art_collection' | 'sports_car';
 export type PropertyId = 'garage_unit' | 'duplex' | 'corner_shop' | 'lake_cabin' | 'apartment_block';
 export type ItemCategory = 'appliance' | 'furniture' | 'electronics' | 'clothing' | 'vehicle' | 'gadget';
 
@@ -29,8 +31,8 @@ export interface Goals { wealth: number; happiness: number; education: number; c
 export interface Place { id: PlaceId; name: string }
 export interface Course { id: CourseId; name: string; track: CourseTrack; cost: number; sessions: number; points: number; prereqs: CourseId[] }
 export interface Job { id: JobId; name: string; place: PlaceId; track: Track; rank: 1 | 2 | 3 | 4 | 5 | 6; wage: number; courses: CourseId[]; experience: number; dress: 0 | 1 | 2 | 3; needsItem?: ItemId }
-export interface Apartment { id: ApartmentId; name: string; place: PlaceId; rent: number; theftChance: number; weeklyHappiness: number; maxItems: number }
-export interface Item { id: ItemId; name: string; category: ItemCategory; shop: PlaceId; price: number; comfort: number; usesSlot: boolean; stealable: boolean; dressLevel?: 1 | 2 | 3; wearWeeks?: number; speed?: number; upkeep?: number }
+export interface Apartment { id: ApartmentId; name: string; place: PlaceId; rent: number; theftChance: number; weeklyHappiness: number; maxItems: number; comfortCap: number }
+export interface Item { id: ItemId; name: string; category: ItemCategory; shop: PlaceId; price: number; comfort: number; usesSlot: boolean; stealable: boolean; dressLevel?: 1 | 2 | 3; wearWeeks?: number; speed?: number; upkeep?: number; resale?: number; bonusHours?: number; minApartment?: ApartmentId }
 export interface Property { id: PropertyId; name: string; price: number; weeklyRent: number; upkeep: number }
 
 export interface ItemInstance { uid: number; itemId: ItemId; weeksLeft: number | null }

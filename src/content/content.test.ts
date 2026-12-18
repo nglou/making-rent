@@ -6,6 +6,8 @@ import { ABOUT_TEXT, HOW_TO_PLAY, KEYBOARD_HELP, PLACE_HELP } from './help';
 import { JOBS } from './jobs';
 import { APARTMENTS, APARTMENT_ORDER } from './apartments';
 import { ITEMS } from './items';
+import { pawnPool, salePool } from '../engine/state';
+import { resaleValue } from '../engine/actor';
 import { PROPERTIES } from './properties';
 import { GOAL_PRESETS } from './presets';
 import { RIVAL_NAME } from './characters';
@@ -105,3 +107,29 @@ describe('content integrity', () => {
     expect(text).not.toMatch(/Jones|Fast Lane|Monolith|Hi-Tech U|QT Clothing|Zalbank|Black's Market|Socket City|Rent Office/i);
   });
 });
+
+describe('item resale rules', () => {
+  const ids = Object.keys(ITEMS) as (keyof typeof ITEMS)[];
+
+  it('no item can be bought below its resale value', () => {
+    for (const id of salePool()) expect(ITEMS[id].price * (1 - B.SALE_MAX), id).toBeGreaterThan(resaleValue(id));
+    for (const id of pawnPool()) expect(ITEMS[id].price * B.PAWN_BUY_MIN, id).toBeGreaterThan(resaleValue(id));
+    for (const id of pawnPool()) {
+      expect(ITEMS[id].category, id).not.toBe('clothing');
+      expect(ITEMS[id].minApartment, id).toBeUndefined();
+    }
+    expect(pawnPool().length).toBeGreaterThan(0);
+    expect(salePool().length).toBeGreaterThan(0);
+    expect(ids.length).toBeGreaterThan(pawnPool().length);
+  });
+
+  it('every item with a minimum apartment names a real apartment, and every apartment has a comfort cap', () => {
+    for (const id of ids) {
+      const min = ITEMS[id].minApartment;
+      if (min) expect(APARTMENTS[min]).toBeDefined();
+    }
+    for (const apt of Object.values(APARTMENTS)) expect(apt.comfortCap).toBeGreaterThan(0);
+    expect(APARTMENT_ORDER.map(a => APARTMENTS[a].comfortCap)).toEqual([...APARTMENT_ORDER.map(a => APARTMENTS[a].comfortCap)].sort((x, y) => x - y));
+  });
+});
+

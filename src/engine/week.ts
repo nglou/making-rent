@@ -1,6 +1,6 @@
 import type { ActorState, GameState, RelaxKind, WeekReport } from './types';
 import { Rng } from './rng';
-import { charge, homePlace, ownsItem } from './actor';
+import { bonusHours, charge, homePlace, ownsItem } from './actor';
 import { meetsGoals } from './goals';
 import { rollEvent, rollTheft } from './events';
 import { rollPawnStock, rollSale } from './state';
@@ -142,7 +142,7 @@ export const stepHappiness: Step = (_s, a) => {
   const delta =
     -B.HAPPINESS_DRIFT +
     APARTMENTS[a.apartment].weeklyHappiness +
-    Math.min(comfort, B.COMFORT_CAP) -
+    Math.min(comfort, APARTMENTS[a.apartment].comfortCap) -
     (a.workedThisWeek > B.OVERWORK_HOURS ? B.OVERWORK_PENALTY : 0) -
     (a.hungry ? B.HUNGRY_HAPPINESS_PENALTY : 0) -
     (a.loan > 0 ? B.LOAN_HAPPINESS_PENALTY : 0) +
@@ -164,7 +164,7 @@ export const stepHeadhunter: Step = (s, a) => {
 
 /** 11. Reset weekly state. */
 export const stepReset: Step = (_s, a, rng) => {
-  a.hoursLeft = Math.max(0, B.WEEK_HOURS - (a.hungry ? B.HUNGRY_HOURS_PENALTY : 0) - a.hoursPenaltyNextWeek);
+  a.hoursLeft = Math.max(0, B.WEEK_HOURS + bonusHours(a) - (a.hungry ? B.HUNGRY_HOURS_PENALTY : 0) - a.hoursPenaltyNextWeek);
   a.hoursPenaltyNextWeek = 0;
   a.ateThisWeek = false;
   a.workedThisWeek = 0;

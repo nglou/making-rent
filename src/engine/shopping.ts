@@ -1,10 +1,10 @@
 import { registerHandlers } from './registry';
 import { needCash, needPlace } from './guards';
-import { addItem, charge, ownsItem, slotsUsed } from './actor';
+import { addItem, apartmentAllows, charge, ownsItem, resaleValue, slotsUsed } from './actor';
 import type { ActorState, GameState, ItemId } from './types';
 import { B } from '../content/balance';
 import { ITEMS } from '../content/items';
-import { APARTMENTS } from '../content/apartments';
+import { APARTMENTS, APARTMENT_TIER } from '../content/apartments';
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -16,12 +16,13 @@ export function itemPrice(s: GameState, id: ItemId): number {
 
 /** What the pawn shop pays for an item. */
 export function pawnValue(id: ItemId): number {
-  return Math.round(ITEMS[id].price * B.PAWN_SELL_RATE);
+  return resaleValue(id);
 }
 
 /** Why the actor cannot take this item home (ignoring place and cash), or null. */
 function cannotOwn(a: ActorState, id: ItemId): string | null {
   if (ownsItem(a, id)) return 'You already own one';
+  if (!apartmentAllows(a.apartment, id)) return `Needs a ${APARTMENT_TIER[ITEMS[id].minApartment!]} or better`;
   if (ITEMS[id].usesSlot && slotsUsed(a) >= APARTMENTS[a.apartment].maxItems) return 'No room in your apartment';
   return null;
 }

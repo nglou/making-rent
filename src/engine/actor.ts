@@ -1,8 +1,9 @@
-import type { ActorId, ActorState, GameState, ItemId, ItemInstance, PlaceId } from './types';
+import type { ActorId, ActorState, ApartmentId, GameState, ItemId, ItemInstance, PlaceId } from './types';
+import { B } from '../content/balance';
 import { ITEMS } from '../content/items';
 import { JOBS } from '../content/jobs';
 import { COURSES } from '../content/courses';
-import { APARTMENTS } from '../content/apartments';
+import { APARTMENTS, APARTMENT_ORDER } from '../content/apartments';
 
 export function ownsItem(a: ActorState, id: ItemId): boolean {
   return a.items.some(i => i.itemId === id);
@@ -27,6 +28,22 @@ export function speedOf(a: ActorState): number {
   let best = 1;
   for (const i of a.items) best = Math.max(best, ITEMS[i.itemId].speed ?? 1);
   return best;
+}
+
+/** What the pawn shop pays for an item, and what it counts for in net worth. */
+export function resaleValue(id: ItemId): number {
+  return Math.round(ITEMS[id].price * (ITEMS[id].resale ?? B.PAWN_SELL_RATE));
+}
+
+/** Whether an apartment is good enough to keep the item in. */
+export function apartmentAllows(apt: ApartmentId, id: ItemId): boolean {
+  const min = ITEMS[id].minApartment;
+  return !min || APARTMENT_ORDER.indexOf(apt) >= APARTMENT_ORDER.indexOf(min);
+}
+
+/** Extra hours a week from owned items. */
+export function bonusHours(a: ActorState): number {
+  return a.items.reduce((n, i) => n + (ITEMS[i.itemId].bonusHours ?? 0), 0);
 }
 
 export function homePlace(a: ActorState): PlaceId {

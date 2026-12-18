@@ -6,11 +6,11 @@ import { createNewGame } from '../engine/state';
 import { endWeek } from '../engine/week';
 import { GOAL_PRESETS } from '../content/presets';
 import { B } from '../content/balance';
-import { addItem, getActor } from '../engine/actor';
+import { addItem, apartmentAllows, getActor } from '../engine/actor';
 import { ITEMS } from '../content/items';
 import { APARTMENTS } from '../content/apartments';
 import { TRACK_COURSES } from '../content/courses';
-import type { CourseId } from '../engine/types';
+import type { ApartmentId, CourseId } from '../engine/types';
 import { PROPERTIES } from '../content/properties';
 
 const STYLES: Record<string, BotStyle> = {
@@ -266,5 +266,38 @@ describe('education beyond the track', () => {
     expect(r.illegal).toBe(0);
     expect(enroll).toBeDefined();
     expect(chain).not.toContain((enroll as { course: CourseId }).course);
+  });
+});
+
+describe('luxury shopping', () => {
+  const rich = (apartment: 'studio' | 'penthouse', cash: number) => {
+    const s = createNewGame({ playerName: 'P', goals: GOAL_PRESETS.normal, difficulty: 'normal', seed: 11 });
+    Object.assign(s.rival!, { apartment, cash, ateThisWeek: true, botTrack: 'business' });
+    s.rival!.location = APARTMENTS[apartment].place;
+    return s;
+  };
+
+  it('never plans to buy an item its apartment does not allow', () => {
+    const s = rich('studio', 500000);
+    const r = runBotWeek(s, 'rival', PROXY_STYLE);
+    expect(r.illegal).toBe(0);
+    let apt: ApartmentId = 'studio'; // the rival may move up during the week; check against where it lives at each purchase
+    let bought = 0;
+    for (const st of r.steps) {
+      if (st.action.type === 'moveApartment') apt = st.action.apartment;
+      if (st.action.type === 'buyItem') { bought++; expect(apartmentAllows(apt, st.action.item), st.action.item).toBe(true); }
+    }
+    expect(bought).toBeGreaterThan(0);
+  });
+
+  it('buys the sports car once it can afford it with its reserve', () => {
+    const s = rich('penthouse', 40000);
+    const car = ITEMS.sports_car;
+    for (const it2 of Object.values(ITEMS)) {
+      if (it2.category !== 'clothing' && it2.id !== car.id && it2.price < car.price) addItem(s.rival!, it2.id);
+    }
+    const r = runBotWeek(s, 'rival', PROXY_STYLE);
+    expect(r.illegal).toBe(0);
+    expect(r.state.rival!.items.some(i => i.itemId === car.id)).toBe(true);
   });
 });

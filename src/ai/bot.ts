@@ -3,9 +3,10 @@ import type { Difficulty } from '../engine/types';
 import type { Point } from '../map/townMap';
 import { applyAction } from '../engine/actions';
 import { Rng } from '../engine/rng';
-import { careerRank, dressLevel, eduPoints, getActor, homePlace, ownsItem, slotsUsed, speedOf } from '../engine/actor';
+import { apartmentAllows, resaleValue, careerRank, dressLevel, eduPoints, getActor, homePlace, ownsItem, slotsUsed, speedOf } from '../engine/actor';
 import { jobEligibility } from '../engine/career';
 import { canEnroll, openCourses } from '../engine/education';
+import { netWorth } from '../engine/goals';
 import { realEstateUnlocked } from '../engine/realestate';
 import { groceryPrice } from '../engine/food';
 import { itemPrice } from '../engine/shopping';
@@ -34,7 +35,7 @@ export interface BotStep { action: Action; path?: Point[]; messages: string[] }
 const MAX_ACTIONS = 60;
 export const SLACK_EFFICIENCY = 0.5;
 const POSSESSION_PRIORITY: ItemId[] = [
-  'fridge', 'bed', 'tv', 'pager', 'bicycle', 'computer', 'vcr', 'couch', 'stereo', 'microwave', 'used_car', 'lamp', 'rug',
+  'fridge', 'bed', 'tv', 'pager', 'bicycle', 'computer', 'vcr', 'couch', 'stereo', 'microwave', 'used_car', 'lamp', 'rug', 'art_collection', 'sports_car',
 ];
 
 /**
@@ -150,11 +151,22 @@ function housingRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null {
   return fund(a, 'rentals', B.MOVE_HOURS, rent * 3 + 500, rent, { type: 'moveApartment', apartment: next });
 }
 
+/**
+ * Big-ticket items resell for less than they cost, so buying one pulls net worth down. The bot holds off
+ * until the wealth left after that loss is still within reach of the wealth goal.
+ */
+const BIG_TICKET = 10000;
+const LUXURY_GOAL_SHARE = 0.75;
+function affordsLoss(s: GameState, a: ActorState, id: ItemId): boolean {
+  if (ITEMS[id].price < BIG_TICKET) return true;
+  return netWorth(a) - (itemPrice(s, id) - resaleValue(id)) >= s.settings.goals.wealth * LUXURY_GOAL_SHARE;
+}
+
 function possessionRule(s: GameState, a: ActorState, style: BotStyle): Action | null {
   const wantsComputer = a.botTrack === 'tech' || a.enrolled !== null;
   const room = (id: ItemId) => !ITEMS[id].usesSlot || slotsUsed(a) < APARTMENTS[a.apartment].maxItems;
   const wanted = (id: ItemId) =>
-    !ownsItem(a, id) && (id !== 'computer' || wantsComputer) && room(id) && a.cash + a.savings >= itemPrice(s, id) + 300 + rentReserve(a);
+    !ownsItem(a, id) && apartmentAllows(a.apartment, id) && (id !== 'computer' || wantsComputer) && room(id) && a.cash + a.savings >= itemPrice(s, id) + 300 + rentReserve(a) && affordsLoss(s, a, id);
   const sale = s.sale.itemId;
   const id = style.useSales && POSSESSION_PRIORITY.includes(sale) && wanted(sale)
     ? sale

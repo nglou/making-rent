@@ -1,4 +1,4 @@
-import type { ActorId, ActorState, GameState, NewGameOptions, PawnOffer, WeeklySale } from './types';
+import type { ActorId, ActorState, GameState, ItemId, NewGameOptions, PawnOffer, WeeklySale } from './types';
 import { Rng } from './rng';
 import { B } from '../content/balance';
 import { ITEMS } from '../content/items';
@@ -31,14 +31,26 @@ export function createActor(id: ActorId, name: string, _rng: Rng): ActorState {
   return a;
 }
 
+const resaleOf = (id: keyof typeof ITEMS) => ITEMS[id].resale ?? B.PAWN_SELL_RATE;
+
+/** Items the weekly sale can pick: none whose sale price could fall below what they resell for. */
+export function salePool(): ItemId[] {
+  return ITEM_IDS.filter(id => resaleOf(id) < 1 - B.SALE_MAX);
+}
+
+/** Items the pawn shop can stock: no clothing, nothing gated by apartment, nothing that would resell above its pawn price. */
+export function pawnPool(): ItemId[] {
+  return ITEM_IDS.filter(id => ITEMS[id].category !== 'clothing' && !ITEMS[id].minApartment && resaleOf(id) < B.PAWN_BUY_MIN);
+}
+
 export function rollSale(rng: Rng): WeeklySale {
-  const itemId = rng.pick(ITEM_IDS);
+  const itemId = rng.pick(salePool());
   const steps = rng.int(Math.round(B.SALE_MIN * 20), Math.round(B.SALE_MAX * 20));
   return { itemId, pct: Math.round(steps * 5) / 100 };
 }
 
 export function rollPawnStock(rng: Rng): PawnOffer[] {
-  const pool = ITEM_IDS.filter(id => ITEMS[id].category !== 'clothing');
+  const pool = pawnPool();
   const out: PawnOffer[] = [];
   for (let i = 0; i < B.PAWN_STOCK_SIZE; i++) {
     const itemId = rng.pick(pool);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { netWorth, measureGoals, meetsGoals, goalProgress } from './goals';
 import { newTestGame } from './testkit';
-import { addItem, eduPoints, careerRank } from './actor';
+import { addItem, eduPoints, careerRank, resaleValue } from './actor';
 import { B } from '../content/balance';
 import { ITEMS } from '../content/items';
 import { PROPERTIES } from '../content/properties';
@@ -15,6 +15,16 @@ describe('netWorth', () => {
     addItem(a, 'tv');
     const expected = 100 + 50 - 30 + PROPERTIES.duplex.price + base + Math.round(ITEMS.tv.price * B.PAWN_SELL_RATE);
     expect(netWorth(a)).toBe(expected);
+  });
+});
+
+describe('netWorth items', () => {
+  it('net worth counts items at their resale value', () => {
+    const item = Object.values(ITEMS).find(i => i.resale !== undefined && i.resale !== B.PAWN_SELL_RATE)!;
+    const a = newTestGame({ cash: 0, items: [] }).player;
+    addItem(a, item.id);
+    expect(netWorth(a)).toBe(resaleValue(item.id));
+    expect(netWorth(a)).toBe(Math.round(item.price * item.resale!));
   });
 });
 
