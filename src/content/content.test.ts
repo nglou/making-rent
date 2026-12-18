@@ -79,6 +79,23 @@ describe('content integrity', () => {
     }
   });
 
+  it("every track tops out at rank 6, and the top job needs the track's last course", () => {
+    for (const track of Object.keys(TRACK_COURSES) as Track[]) {
+      const jobs = Object.values(JOBS).filter((j) => j.track === track);
+      const top = Math.max(...jobs.map((j) => j.rank));
+      expect(top).toBe(6);
+      const last = TRACK_COURSES[track].at(-1)!;
+      for (const j of jobs.filter((x) => x.rank === 6)) expect(j.courses).toContain(last);
+    }
+  });
+
+  it("each track's last course is worth more points than any earlier course", () => {
+    for (const chain of Object.values(TRACK_COURSES)) {
+      const last = COURSES[chain.at(-1)!].points;
+      for (const c of chain.slice(0, -1)) expect(last).toBeGreaterThan(COURSES[c].points);
+    }
+  });
+
   it('groceries are cheaper than diner meals', () => {
     expect(B.GROCERY_WEEK_PRICE).toBeLessThan(B.DINER_MEAL_PRICE);
   });

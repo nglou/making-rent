@@ -47,7 +47,6 @@ describe('new game screen', () => {
     start();
     const g = onStart.mock.calls[0][0].goals;
     expect(g.career).toBe(Math.max(...Object.values(JOBS).map((j) => j.rank)));
-    expect(g.career).toBe(5);
     expect(g.happiness).toBe(100);
     expect(g.education).toBe(120);
   });
