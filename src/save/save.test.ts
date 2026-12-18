@@ -5,6 +5,34 @@ import { newTestGame } from '../engine/testkit';
 import { applyAction } from '../engine/actions';
 import { createNewGame } from '../engine/state';
 import { endWeek } from '../engine/week';
+import { runBotWeek, PROXY_STYLE, DIFFICULTY_STYLES } from '../ai/bot';
+import fixture from './fixtures/v1-midgame-long.json';
+
+// Fixture src/save/fixtures/v1-midgame-long.json: a real v1.0.0 save (seed 42, the v1.0 Long preset
+// {150000, 85, 70, 5}, with a rival), both actors played by the bot for 45 weeks. Made by checking out the
+// v1.0.0 tag in a temporary git worktree, running a small vite-node script there (createNewGame, then 45 x
+// runBotWeek for player and rival + endWeek), and writing { version: 1, savedAt, state } as saveGame does.
+describe('frozen v1.0 mid-game save', () => {
+  it('loads, keeps its goals, and plays 20 more weeks without an illegal action', () => {
+    const store = memoryStore();
+    store.setItem(SAVE_KEY, JSON.stringify(fixture));
+    const r = loadGame(store);
+    expect(r.kind).toBe('ok');
+    if (r.kind !== 'ok') return;
+    expect(r.state.settings.goals).toEqual({ wealth: 150000, happiness: 85, education: 70, career: 5 });
+    expect(r.state.rival).not.toBeNull();
+    let s = r.state;
+    let illegal = 0;
+    for (let w = 0; w < 20; w++) {
+      const p = runBotWeek(s, 'player', PROXY_STYLE);
+      const rv = runBotWeek(p.state, 'rival', DIFFICULTY_STYLES.normal);
+      illegal += p.illegal + rv.illegal;
+      s = endWeek(rv.state).state;
+    }
+    expect(illegal).toBe(0);
+    expect(s.week).toBe(r.state.week + 20);
+  });
+});
 
 describe('save', () => {
   it('round trips, including rngState', () => {

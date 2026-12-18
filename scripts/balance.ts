@@ -15,10 +15,12 @@ function percentile(sorted: number[], p: number): number {
 }
 
 /** Weeks for every seed; seeds that never finish count as MAX_WEEKS + 1 so they sort last. */
-function run(goals: Goals, style: BotStyle): { weeks: number[]; finished: number; tails: number[]; shares: number[] } {
+function run(goals: Goals, style: BotStyle): { weeks: number[]; finished: number; tails: number[]; shares: number[]; opens: number[]; openShares: number[] } {
   const weeks: number[] = [];
   const tails: number[] = [];
   const shares: number[] = [];
+  const opens: number[] = [];
+  const openShares: number[] = [];
   let finished = 0;
   for (const seed of SEEDS) {
     const r = simulateGame({ seed, goals, style, maxWeeks: MAX_WEEKS });
@@ -29,10 +31,14 @@ function run(goals: Goals, style: BotStyle): { weeks: number[]; finished: number
       const tail = r.weeksToGoals - Math.max(g.happiness, g.education, g.career);
       tails.push(tail);
       shares.push(tail / r.weeksToGoals);
+      if (r.coursesAndRank5Week === null) throw new Error(`seed ${seed}: finished without a courses-and-rank-5 week`);
+      const open = r.weeksToGoals - r.coursesAndRank5Week;
+      opens.push(open);
+      openShares.push(open / r.weeksToGoals);
     }
     weeks.push(r.weeksToGoals ?? MAX_WEEKS + 1);
   }
-  return { weeks: weeks.sort((x, y) => x - y), finished, tails: tails.sort((x, y) => x - y), shares: shares.sort((x, y) => x - y) };
+  return { weeks: weeks.sort((x, y) => x - y), finished, tails: tails.sort((x, y) => x - y), shares: shares.sort((x, y) => x - y), opens: opens.sort((x, y) => x - y), openShares: openShares.sort((x, y) => x - y) };
 }
 
 type Run = ReturnType<typeof run>;
@@ -52,6 +58,15 @@ function tailRow(name: string, result: Run, maxShare: number): Row {
   return { name, median: percentile(tails, 0.5), p10: percentile(tails, 0.1), p90: percentile(tails, 0.9), pct: (100 * finished) / SEEDS.length, ok: medianShare <= maxShare, gating: false, target: `${(100 * medianShare).toFixed(0)}% (<=${100 * maxShare}%)` };
 }
 
+/**
+ * Info row: weeks from the last of (education goal met, career rank one below the goal reached) to the win.
+ * Unlike the tail row, this counts the rank 6 experience wait, which the tail row books as career progress. Never gates.
+ */
+function openRow(name: string, result: Run): Row {
+  const { opens, openShares, finished } = result;
+  return { name, median: percentile(opens, 0.5), p10: percentile(opens, 0.1), p90: percentile(opens, 0.9), pct: (100 * finished) / SEEDS.length, ok: true, gating: false, target: `${(100 * percentile(openShares, 0.5)).toFixed(0)}% (info)` };
+}
+
 const normal = GOAL_PRESETS.normal;
 const rows: Row[] = [];
 const proxy = row('PROXY normal', run(normal, PROXY_STYLE), 60, 80, true, 90);
@@ -65,6 +80,7 @@ rows.push(row('PROXY short', run(GOAL_PRESETS.short, PROXY_STYLE), 25, 40, false
 const long = run(GOAL_PRESETS.long, PROXY_STYLE);
 rows.push(row('PROXY long', long, 120, 180, false));
 rows.push(tailRow('PROXY long tail', long, 0.35));
+rows.push(openRow('PROXY long open', long));
 
 const pad = (v: string | number, n: number) => String(v).padEnd(n);
 console.log(`Balance report: seeds 1..${SEEDS.length}, maxWeeks ${MAX_WEEKS}`);

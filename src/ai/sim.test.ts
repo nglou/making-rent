@@ -11,6 +11,8 @@ describe('simulateGame goalWeeks', () => {
       expect(w).not.toBeNull();
       expect(w!).toBeLessThanOrEqual(r.weeksToGoals!);
     }
+    expect(r.coursesAndRank5Week).not.toBeNull();
+    expect(r.coursesAndRank5Week!).toBeLessThanOrEqual(r.weeksToGoals!);
     // At least one goal lands before the last one, so the per-goal weeks carry information.
     expect(Object.values(r.goalWeeks).some((w) => w! < r.weeksToGoals!)).toBe(true);
   });
