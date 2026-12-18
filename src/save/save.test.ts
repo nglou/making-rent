@@ -3,6 +3,8 @@ import { SAVE_KEY, SAVE_VERSION, clearSave, loadGame, saveGame } from './save';
 import { memoryStore, type KeyValueStore } from './storage';
 import { newTestGame } from '../engine/testkit';
 import { applyAction } from '../engine/actions';
+import { createNewGame } from '../engine/state';
+import { endWeek } from '../engine/week';
 
 describe('save', () => {
   it('round trips, including rngState', () => {
@@ -69,5 +71,28 @@ describe('save', () => {
       store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state }));
       expect(loadGame(store).kind).toBe('corrupt');
     }
+  });
+  it('saves with version 2', () => {
+    const store = memoryStore();
+    saveGame(store, newTestGame());
+    expect(SAVE_VERSION).toBe(2);
+    expect(JSON.parse(store.getItem(SAVE_KEY) as string).version).toBe(2);
+  });
+  it('loads a version 1 save and keeps its goals', () => {
+    const goals = { wealth: 150000, happiness: 85, education: 70, career: 5 };
+    const s = createNewGame({ playerName: 'V', goals, difficulty: 'normal', seed: 5, withRival: false });
+    const store = memoryStore();
+    store.setItem(SAVE_KEY, JSON.stringify({ version: 1, savedAt: 'x', state: s }));
+    const r = loadGame(store);
+    expect(r.kind).toBe('ok');
+    if (r.kind === 'ok') {
+      expect(r.state.settings.goals).toEqual(goals);
+      expect(() => endWeek(r.state)).not.toThrow();
+    }
+  });
+  it('reports version 3 as incompatible', () => {
+    const store = memoryStore();
+    store.setItem(SAVE_KEY, JSON.stringify({ version: 3, state: {} }));
+    expect(loadGame(store)).toEqual({ kind: 'incompatible', version: 3 });
   });
 });

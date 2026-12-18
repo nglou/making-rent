@@ -2,7 +2,9 @@ import type { GameState, Phase } from '../engine/types';
 import type { KeyValueStore } from './storage';
 
 export const SAVE_KEY = 'making-rent/save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
+/** v1.1 only added content ids and no required state fields, so v1 saves load unchanged. */
+export const LOADABLE_VERSIONS: readonly number[] = [1, 2];
 
 const PHASES: readonly Phase[] = ['playing', 'won', 'lost', 'sandbox'];
 
@@ -41,7 +43,7 @@ export function loadGame(store: KeyValueStore | null): LoadResult {
   }
   if (typeof env !== 'object' || env === null) return { kind: 'corrupt' };
   const e = env as { version?: unknown; state?: unknown };
-  if (e.version !== SAVE_VERSION) return { kind: 'incompatible', version: e.version };
+  if (typeof e.version !== 'number' || !LOADABLE_VERSIONS.includes(e.version)) return { kind: 'incompatible', version: e.version };
   if (typeof e.state !== 'object' || e.state === null) return { kind: 'corrupt' };
   const st = e.state as Partial<Record<keyof GameState, unknown>>;
   const shaped = typeof st.week === 'number' && typeof st.player === 'object' && st.player !== null
