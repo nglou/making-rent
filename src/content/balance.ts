@@ -46,4 +46,6 @@ export const B = {
   MEAL_HOURS: 1,
   THEFT_RISK_LOW_MAX: 0.02,
   THEFT_RISK_MED_MAX: 0.04,
+  /** Highest job rank a pager headhunter offers; rank 6 needs the real experience. */
+  HEADHUNTER_MAX_RANK: 5,
 } as const;

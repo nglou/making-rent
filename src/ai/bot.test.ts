@@ -6,7 +6,9 @@ import { createNewGame } from '../engine/state';
 import { endWeek } from '../engine/week';
 import { GOAL_PRESETS } from '../content/presets';
 import { B } from '../content/balance';
-import { addItem, apartmentAllows, getActor } from '../engine/actor';
+import { addItem, apartmentAllows, getActor, resaleValue } from '../engine/actor';
+import { netWorth } from '../engine/goals';
+import { itemPrice } from '../engine/shopping';
 import { ITEMS } from '../content/items';
 import { APARTMENTS } from '../content/apartments';
 import { TRACK_COURSES } from '../content/courses';
@@ -299,5 +301,19 @@ describe('luxury shopping', () => {
     const r = runBotWeek(s, 'rival', PROXY_STYLE);
     expect(r.illegal).toBe(0);
     expect(r.state.rival!.items.some(i => i.itemId === car.id)).toBe(true);
+  });
+
+  it('holds off on the sports car when its loss would put the wealth goal out of reach', () => {
+    const s = rich('penthouse', 40000);
+    const car = ITEMS.sports_car;
+    for (const it2 of Object.values(ITEMS)) {
+      if (it2.category !== 'clothing' && it2.id !== car.id && it2.price < car.price) addItem(s.rival!, it2.id);
+    }
+    // Afford the car, but with a wealth goal so high that net worth minus the loss falls short of the share.
+    s.settings.goals.wealth = 10_000_000;
+    const loss = itemPrice(s, car.id) - resaleValue(car.id);
+    expect(netWorth(s.rival!) - loss).toBeLessThan(s.settings.goals.wealth * 0.75);
+    const r = runBotWeek(s, 'rival', PROXY_STYLE);
+    expect(r.steps.some(st => st.action.type === 'buyItem' && st.action.item === car.id)).toBe(false);
   });
 });

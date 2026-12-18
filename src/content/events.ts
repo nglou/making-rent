@@ -4,6 +4,7 @@ import { charge, careerRank, ownsItem } from '../engine/actor';
 import { wageOf } from '../engine/career';
 import { sessionsLeft } from '../engine/education';
 import { APARTMENTS } from './apartments';
+import { B } from './balance';
 import { ITEMS } from './items';
 import { JOBS } from './jobs';
 import { PROPERTIES } from './properties';
@@ -23,6 +24,7 @@ const mood = (a: ActorState, d: number) => { a.happiness = clamp(a.happiness + d
 function nextRung(a: ActorState) {
   if (!a.job) return undefined;
   const cur = JOBS[a.job];
+  if (cur.rank + 1 > B.HEADHUNTER_MAX_RANK) return undefined;
   return Object.values(JOBS).find((j) => j.track === cur.track && j.rank === cur.rank + 1);
 }
 

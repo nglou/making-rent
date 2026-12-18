@@ -152,14 +152,15 @@ function housingRule(a: ActorState, ctx: { steps: BotStep[] }): Action | null {
 }
 
 /**
- * Big-ticket items resell for less than they cost, so buying one pulls net worth down. The bot holds off
- * until the wealth left after that loss is still within reach of the wealth goal.
+ * Items that resell for much less than they cost pull net worth down when bought. The bot holds off
+ * on those (loss of BIG_LOSS or more) until the wealth left after that loss is still within reach of the wealth goal.
  */
-const BIG_TICKET = 10000;
+const BIG_LOSS = 2000;
 const LUXURY_GOAL_SHARE = 0.75;
 function affordsLoss(s: GameState, a: ActorState, id: ItemId): boolean {
-  if (ITEMS[id].price < BIG_TICKET) return true;
-  return netWorth(a) - (itemPrice(s, id) - resaleValue(id)) >= s.settings.goals.wealth * LUXURY_GOAL_SHARE;
+  const loss = itemPrice(s, id) - resaleValue(id);
+  if (loss < BIG_LOSS) return true;
+  return netWorth(a) - loss >= s.settings.goals.wealth * LUXURY_GOAL_SHARE;
 }
 
 function possessionRule(s: GameState, a: ActorState, style: BotStyle): Action | null {

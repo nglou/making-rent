@@ -103,6 +103,22 @@ describe('every event', () => {
   });
 });
 
+describe('headhunter', () => {
+  it('never offers a job above the headhunter rank cap', () => {
+    const ev = EVENTS.find((e) => e.id === 'headhunter')!;
+    const rank5 = Object.values(JOBS).filter((j) => j.rank === B.HEADHUNTER_MAX_RANK);
+    expect(rank5.length).toBeGreaterThan(0);
+    for (const j of rank5) {
+      const s = loaded({ job: j.id });
+      if (ev.when!(s.player, s)) {
+        ev.apply(s.player, s, new Rng(1));
+        expect(JOBS[s.player.headhunter!.job].rank, j.id).toBeLessThanOrEqual(B.HEADHUNTER_MAX_RANK);
+      }
+      expect(ev.when!(s.player, s), j.id).toBe(false);
+    }
+  });
+});
+
 describe('rollEvent', () => {
   it('with the event chance forced on it always returns a message', () => {
     for (let seed = 1; seed <= 200; seed++) {

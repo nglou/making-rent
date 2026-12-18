@@ -25,7 +25,8 @@ function run(goals: Goals, style: BotStyle): { weeks: number[]; finished: number
     if (r.weeksToGoals !== null) {
       finished++;
       const g = r.goalWeeks;
-      const tail = r.weeksToGoals - Math.max(g.happiness ?? 0, g.education ?? 0, g.career ?? 0);
+      if (g.happiness === null || g.education === null || g.career === null) throw new Error(`seed ${seed}: finished without a recorded non-wealth goal week`);
+      const tail = r.weeksToGoals - Math.max(g.happiness, g.education, g.career);
       tails.push(tail);
       shares.push(tail / r.weeksToGoals);
     }
@@ -34,8 +35,10 @@ function run(goals: Goals, style: BotStyle): { weeks: number[]; finished: number
   return { weeks: weeks.sort((x, y) => x - y), finished, tails: tails.sort((x, y) => x - y), shares: shares.sort((x, y) => x - y) };
 }
 
-function row(name: string, goals: Goals, style: BotStyle, lo: number, hi: number, gating: boolean, minPct = 0, target?: string): Row {
-  const { weeks, finished } = run(goals, style);
+type Run = ReturnType<typeof run>;
+
+function row(name: string, result: Run, lo: number, hi: number, gating: boolean, minPct = 0, target?: string): Row {
+  const { weeks, finished } = result;
   const median = percentile(weeks, 0.5);
   const pct = (100 * finished) / SEEDS.length;
   const ok = median >= lo && median <= hi && pct >= minPct;
@@ -43,30 +46,31 @@ function row(name: string, goals: Goals, style: BotStyle, lo: number, hi: number
 }
 
 /** AIM row: weeks from the last non-wealth goal to the win (the work-and-deposit grind). Median tail in the median column, median share in the target column. */
-function tailRow(name: string, goals: Goals, style: BotStyle, maxShare: number): Row {
-  const { tails, shares, finished } = run(goals, style);
+function tailRow(name: string, result: Run, maxShare: number): Row {
+  const { tails, shares, finished } = result;
   const medianShare = percentile(shares, 0.5);
   return { name, median: percentile(tails, 0.5), p10: percentile(tails, 0.1), p90: percentile(tails, 0.9), pct: (100 * finished) / SEEDS.length, ok: medianShare <= maxShare, gating: false, target: `${(100 * medianShare).toFixed(0)}% (<=${100 * maxShare}%)` };
 }
 
 const normal = GOAL_PRESETS.normal;
 const rows: Row[] = [];
-const proxy = row('PROXY normal', normal, PROXY_STYLE, 60, 80, true, 90);
+const proxy = row('PROXY normal', run(normal, PROXY_STYLE), 60, 80, true, 90);
 rows.push(proxy);
-rows.push(row('rival easy', normal, DIFFICULTY_STYLES.easy, 130, Infinity, true));
-rows.push(row('rival normal', normal, DIFFICULTY_STYLES.normal, 90, 110, true, 90));
-rows.push(row('rival hard', normal, DIFFICULTY_STYLES.hard, 60, 75, true));
-const routine = row('ROUTINE normal', normal, ROUTINE_STYLE, proxy.median + 1, Infinity, true, 0, '> PROXY');
+rows.push(row('rival easy', run(normal, DIFFICULTY_STYLES.easy), 130, Infinity, true));
+rows.push(row('rival normal', run(normal, DIFFICULTY_STYLES.normal), 90, 110, true, 90));
+rows.push(row('rival hard', run(normal, DIFFICULTY_STYLES.hard), 60, 75, true));
+const routine = row('ROUTINE normal', run(normal, ROUTINE_STYLE), proxy.median + 1, Infinity, true, 0, '> PROXY');
 rows.push(routine);
-rows.push(row('PROXY short', GOAL_PRESETS.short, PROXY_STYLE, 25, 40, false));
-rows.push(row('PROXY long', GOAL_PRESETS.long, PROXY_STYLE, 120, 180, false));
-rows.push(tailRow('PROXY long tail', GOAL_PRESETS.long, PROXY_STYLE, 0.35));
+rows.push(row('PROXY short', run(GOAL_PRESETS.short, PROXY_STYLE), 25, 40, false));
+const long = run(GOAL_PRESETS.long, PROXY_STYLE);
+rows.push(row('PROXY long', long, 120, 180, false));
+rows.push(tailRow('PROXY long tail', long, 0.35));
 
 const pad = (v: string | number, n: number) => String(v).padEnd(n);
 console.log(`Balance report: seeds 1..${SEEDS.length}, maxWeeks ${MAX_WEEKS}`);
-console.log(pad('bot', 16) + pad('median', 8) + pad('p10', 6) + pad('p90', 6) + pad('done%', 8) + pad('target', 10) + 'result');
+console.log(pad('bot', 16) + pad('median', 8) + pad('p10', 6) + pad('p90', 6) + pad('done%', 8) + pad('target', 18) + 'result');
 for (const r of rows) {
   const result = r.ok ? 'PASS' : r.gating ? 'FAIL' : 'OFF';
-  console.log(pad(r.name, 16) + pad(r.median, 8) + pad(r.p10, 6) + pad(r.p90, 6) + pad(r.pct.toFixed(0), 8) + pad(r.target, 10) + (r.ok && !r.gating ? 'AIM' : result));
+  console.log(pad(r.name, 16) + pad(r.median, 8) + pad(r.p10, 6) + pad(r.p90, 6) + pad(r.pct.toFixed(0), 8) + pad(r.target, 18) + (r.ok && !r.gating ? 'AIM' : result));
 }
 process.exit(rows.some(r => r.gating && !r.ok) ? 1 : 0);
