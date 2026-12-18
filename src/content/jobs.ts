@@ -23,7 +23,7 @@ export const JOBS: Record<JobId, Job> = {
   programmer: { id: 'programmer', name: 'Programmer', place: 'tower', track: 'tech', rank: 3, wage: 16, courses: ['programming_diploma'], experience: 200, dress: 2 },
   senior_engineer: { id: 'senior_engineer', name: 'Senior Engineer', place: 'tower', track: 'tech', rank: 4, wage: 24, courses: ['cs_degree'], experience: 400, dress: 2, needsItem: 'computer' },
   cto: { id: 'cto', name: 'Chief Technology Officer', place: 'tower', track: 'tech', rank: 5, wage: 43, courses: ['masters_eng'], experience: 700, dress: 3, needsItem: 'computer' },
-  hospitality_president: { id: 'hospitality_president', name: 'Hospitality Group President', place: 'tower', track: 'service', rank: 6, wage: 52, courses: ['hospitality_exec', 'business_diploma'], experience: 3000, dress: 3 },
-  company_president: { id: 'company_president', name: 'Company President', place: 'tower', track: 'business', rank: 6, wage: 60, courses: ['doctorate_business'], experience: 3000, dress: 3 },
-  chief_scientist: { id: 'chief_scientist', name: 'Chief Scientist', place: 'tower', track: 'tech', rank: 6, wage: 65, courses: ['phd_cs'], experience: 3000, dress: 3, needsItem: 'computer' },
+  hospitality_president: { id: 'hospitality_president', name: 'Hospitality Group President', place: 'tower', track: 'service', rank: 6, wage: 52, courses: ['hospitality_exec', 'business_diploma'], experience: 3600, dress: 3 },
+  company_president: { id: 'company_president', name: 'Company President', place: 'tower', track: 'business', rank: 6, wage: 60, courses: ['doctorate_business'], experience: 3600, dress: 3 },
+  chief_scientist: { id: 'chief_scientist', name: 'Chief Scientist', place: 'tower', track: 'tech', rank: 6, wage: 65, courses: ['phd_cs'], experience: 3600, dress: 3, needsItem: 'computer' },
 };
