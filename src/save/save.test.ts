@@ -74,7 +74,7 @@ describe('save', () => {
   });
   it('saves with version 2', () => {
     const store = memoryStore();
-    saveGame(store, newTestGame());
+    expect(saveGame(store, newTestGame())).toBe(true);
     expect(SAVE_VERSION).toBe(2);
     expect(JSON.parse(store.getItem(SAVE_KEY) as string).version).toBe(2);
   });

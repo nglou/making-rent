@@ -2,6 +2,7 @@ import type { PlaceId } from '../engine/types';
 import { B } from './balance';
 import { PLACES } from './places';
 import { RIVAL_NAME } from './characters';
+import { ITEMS } from './items';
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 
@@ -13,6 +14,7 @@ export const HOW_TO_PLAY: { title: string; body: string }[] = [
   { title: 'Jobs', body: `Apply at ${PLACES.employment.name} or at the workplace itself. Each job needs certain courses, hours of experience on its ladder (service, business or tech), and clothes that are smart enough.` },
   { title: 'Education', body: `Enroll at ${PLACES.college.name}, then attend classes of ${B.CLASS_SESSION_HOURS} hours each. With a home computer you can study at home.` },
   { title: 'Money', body: `${PLACES.bank.name} pays interest on savings and lends money (loans cost interest and happiness). Once your net worth reaches ${money(B.REAL_ESTATE_UNLOCK_NET_WORTH)}, ${PLACES.realty.name} sells properties that pay rent every week.` },
+  { title: 'Luxuries', body: `Luxury items cost more than the pawn shop pays (most pay ${Math.round(B.PAWN_SELL_RATE * 100)}% of the price), though some keep most of their value. The ${ITEMS.sports_car.name} is a comfort and time perk (+${ITEMS.sports_car.bonusHours} hours each week), not an investment.` },
   { title: 'Happiness', body: `Relax at home or rent a video. Doing the same thing week after week pays less, so mix it up. Working more than ${B.OVERWORK_HOURS} hours in a week wears you down.` },
   { title: 'Winning', body: `Reach all four goals (wealth, happiness, education and career) before ${RIVAL_NAME} does. Then retire, or keep living in the town.` },
 ];
@@ -31,7 +33,7 @@ export const PLACE_HELP: Record<PlaceId, string> = {
   pawn: 'Sell your things, or buy second-hand bargains.',
   employment: 'Apply for any job in town.',
   rentals: 'Move to another apartment, or pay rent early.',
-  realty: `Buy and sell properties for weekly rent. Opens at ${money(B.REAL_ESTATE_UNLOCK_NET_WORTH)} net worth. The two biggest properties are for after you win.`,
+  realty: `Buy and sell properties for weekly rent. Opens at ${money(B.REAL_ESTATE_UNLOCK_NET_WORTH)} net worth. The biggest properties are for after you win.`,
   tower: 'Offices for the best-paid jobs.',
   wheels: 'Bicycles and cars for getting around town faster.',
   apt_room: HOME,

@@ -129,6 +129,24 @@ describe('stepRent', () => {
     expect(w.report.player).toContain('Sold your Art Collection for $10,800 (no room for it)');
   });
 
+  it('eviction message order: evicted line first, then sales; the count excludes sold items', () => {
+    const room = APARTMENTS.room;
+    const s = fed({ cash: 0, savings: 0, apartment: 'penthouse', rentDueWeek: 1, rentMissed: 1, items: [] });
+    const cheap = (Object.keys(ITEMS) as (keyof typeof ITEMS)[])
+      .filter(id => ITEMS[id].usesSlot && !ITEMS[id].minApartment)
+      .sort((x, y) => ITEMS[x].price - ITEMS[y].price)[0];
+    addItem(s.player, 'art_collection');
+    for (let i = 0; i < room.maxItems + 2; i++) addItem(s.player, cheap);
+    const w = endWeek(s);
+    const msgs = w.report.player;
+    const evicted = msgs.findIndex(m => m.startsWith(`You were evicted and moved to ${room.name}`));
+    const sold = msgs.findIndex(m => m.startsWith('Sold your Art Collection'));
+    expect(evicted).toBeGreaterThanOrEqual(0);
+    expect(sold).toBeGreaterThan(evicted);
+    expect(msgs[evicted]).toContain('; 2 items had to go');
+    expect(w.state.player.cash).toBe(resaleValue('art_collection'));
+  });
+
   it('evicted while already in the room adds rent to the loan', () => {
     const rent = APARTMENTS.room.rent;
     const s = fed({ cash: 0, savings: 0, apartment: 'room', rentDueWeek: 1, rentMissed: 1, loan: 0 });

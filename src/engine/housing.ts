@@ -13,8 +13,8 @@ registerHandlers({
     if (a.apartment === target.id) return 'You already live there';
     const blocker = a.items.find(i => !apartmentAllows(target.id, i.itemId));
     if (blocker) {
-      const it = ITEMS[blocker.itemId];
-      return `Your ${it.name} needs a ${APARTMENT_TIER[it.minApartment!]} or better`;
+      const item = ITEMS[blocker.itemId];
+      return `Your ${item.name} needs a ${APARTMENT_TIER[item.minApartment!]} or better`;
     }
     if (slotsUsed(a) > target.maxItems) return 'Too much stuff for that place';
     const err2 = needHours(a, B.MOVE_HOURS) ?? needCash(a, target.rent);

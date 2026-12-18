@@ -10,6 +10,9 @@ import { money } from '../hud';
 import { B } from '../../content/balance';
 import { JOBS } from '../../content/jobs';
 import { PROPERTIES } from '../../content/properties';
+import { ITEMS } from '../../content/items';
+import { APARTMENT_TIER } from '../../content/apartments';
+import { resaleValue } from '../../engine/actor';
 
 const on = () => ({ action: vi.fn(), leave: vi.fn() });
 const state = (patch = {}) => setPlayer(newTestGame(), { cash: 100, ...patch });
@@ -175,5 +178,26 @@ describe('bank and realty panels', () => {
     const el = renderLocation(state({ location: 'pawn' }), 'pawn', on());
     expect(el.querySelector('.info-panel.pawn')!.textContent).toContain(
       `The pawn shop buys most things at ${Math.round(B.PAWN_SELL_RATE * 100)}% of their price; some luxury items hold more of their value.`);
+  });
+});
+
+describe('shop rows show luxury value', () => {
+  it('tags each item from data, only where they apply', () => {
+    const shops = [...new Set(Object.values(ITEMS).map((i) => i.shop))];
+    let tagged = 0;
+    for (const shop of shops) {
+      const el = renderLocation(state({ location: shop }), shop, on());
+      for (const i of Object.values(ITEMS).filter((x) => x.shop === shop)) {
+        const t = el.querySelector(`[data-item=${i.id}]`)!.textContent!;
+        const hours = `+${i.bonusHours} hrs/wk`;
+        const resells = `resells for ${money(resaleValue(i.id))}`;
+        const tier = `${i.minApartment ? APARTMENT_TIER[i.minApartment] : ''} or better`;
+        expect(t.includes(hours)).toBe(!!i.bonusHours);
+        expect(t.includes(resells)).toBe(i.resale !== undefined && i.resale > B.PAWN_SELL_RATE);
+        expect(t.includes(tier)).toBe(!!i.minApartment);
+        if (i.bonusHours || i.minApartment) tagged++;
+      }
+    }
+    expect(tagged).toBeGreaterThan(0);
   });
 });

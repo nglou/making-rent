@@ -39,6 +39,16 @@ describe('status screen', () => {
   });
 });
 
+describe('experience row', () => {
+  it('lists every track with its hours, in data order', () => {
+    const s = setPlayer(newTestGame(), { experience: { service: 120, business: 3410, tech: 0 } });
+    const text = renderStatus(s, () => {}).textContent!;
+    const parts = Object.keys(s.player.experience).map((k) => `${k} ${s.player.experience[k as keyof typeof s.player.experience].toLocaleString('en-US')}`);
+    expect(parts.length).toBeGreaterThan(1);
+    expect(text).toContain(`Experience${parts.join(' · ')}`);
+  });
+});
+
 describe('rival status', () => {
   it('shows the rival summary, hidden when there is no rival or in sandbox', async () => {
     const { createNewGame } = await import('../../engine/state');

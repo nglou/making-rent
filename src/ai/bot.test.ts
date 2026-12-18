@@ -318,14 +318,16 @@ describe('luxury shopping', () => {
   });
 
   describe('the luxury rule keys on loss, not price', () => {
+    // The contrast point of the old rule, which gated luxuries on price alone.
+    const OLD_PRICE_RULE = 10000;
     const lossOf = (s: ReturnType<typeof rich>, id: keyof typeof ITEMS) => itemPrice(s, id) - resaleValue(id);
     const unreachable = (s: ReturnType<typeof rich>) => { s.settings.goals.wealth = 10_000_000; };
 
     it('still buys a pricey item whose loss is small', () => {
       const s = rich('penthouse', 60000);
       unreachable(s);
-      // Priced at 10000+ (gated by the old price rule) but losing less than BIG_LOSS on resale.
-      const item = Object.values(ITEMS).find(i => i.price >= 10000 && lossOf(s, i.id) < BIG_LOSS && POSSESSION_PRIORITY.includes(i.id))!;
+      // Priced at OLD_PRICE_RULE+ (gated by the old price rule) but losing less than BIG_LOSS on resale.
+      const item = Object.values(ITEMS).find(i => i.price >= OLD_PRICE_RULE && lossOf(s, i.id) < BIG_LOSS && POSSESSION_PRIORITY.includes(i.id))!;
       expect(item).toBeDefined();
       for (const it2 of Object.values(ITEMS)) {
         if (it2.category !== 'clothing' && it2.id !== item.id) addItem(s.rival!, it2.id);
@@ -338,8 +340,8 @@ describe('luxury shopping', () => {
     it('holds off on a cheap item whose loss is large', () => {
       const s = rich('penthouse', 60000);
       unreachable(s);
-      // Priced under 10000 (let through by the old price rule) but losing BIG_LOSS or more.
-      const item = Object.values(ITEMS).find(i => i.price < 10000 && lossOf(s, i.id) >= BIG_LOSS)!;
+      // Priced under OLD_PRICE_RULE (let through by the old price rule) but losing BIG_LOSS or more.
+      const item = Object.values(ITEMS).find(i => i.price < OLD_PRICE_RULE && lossOf(s, i.id) >= BIG_LOSS)!;
       expect(item).toBeDefined();
       expect(netWorth(s.rival!) - lossOf(s, item.id)).toBeLessThan(s.settings.goals.wealth * LUXURY_GOAL_SHARE);
       expect(affordsLoss(s, s.rival!, item.id)).toBe(false);

@@ -1,4 +1,4 @@
-import type { GameState } from '../../engine/types';
+import type { GameState, Track } from '../../engine/types';
 import { measureGoals } from '../../engine/goals';
 import { JOBS, jobTitle } from '../../content/jobs';
 import { COURSES } from '../../content/courses';
@@ -48,6 +48,7 @@ export function renderStatus(s: GameState, onClose: () => void): HTMLElement {
         row('Happiness', vs(`${m.happiness}`, `${g.happiness}`)),
         row('Education', vs(`${m.education}`, `${g.education}`)),
         row('Career', vs(`${m.career}`, `${g.career}`)),
+        row('Experience', (Object.keys(a.experience) as Track[]).map((k) => `${k} ${a.experience[k].toLocaleString('en-US')}`).join(' · ')),
         row('Job', job ? `${jobTitle(job)}, ${money(wageOf(a))}/hr` : 'No job'),
         row('Courses', list(a.completedCourses.map((c) => COURSES[c].name))),
         row('Food', foodLine(a)),

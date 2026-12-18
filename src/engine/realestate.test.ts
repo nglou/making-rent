@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { newTestGame, setPlayer, act, fail } from './testkit';
-import { realEstateUnlocked } from './realestate';
+import { realEstateUnlocked, fmtMoney } from './realestate';
 import { placeActions } from './placeActions';
+import { applyAction } from './actions';
 import { B } from '../content/balance';
 import { PROPERTIES } from '../content/properties';
-import { fmtMoney } from './realestate';
 
 const duplex = PROPERTIES.duplex;
 const threshold = `$${B.REAL_ESTATE_UNLOCK_NET_WORTH.toLocaleString('en-US')}`;
@@ -52,6 +52,11 @@ describe('buyProperty / sellProperty', () => {
     const price = PROPERTIES.strip_mall.price;
     const s = rich({ cash: 50_000, savings: price - 50_000 - 1, location: 'realty', properties: ['duplex'] });
     expect(fail(s, { type: 'buyProperty', property: 'strip_mall' })).toBe(`Not enough money (need ${fmtMoney(price)})`);
+    const after = applyAction(s, 'player', { type: 'buyProperty', property: 'strip_mall' });
+    expect(after.ok).toBe(false);
+    const p = s.player;
+    expect({ cash: p.cash, savings: p.savings, loan: p.loan, properties: p.properties })
+      .toEqual({ cash: 50_000, savings: price - 50_000 - 1, loan: 0, properties: ['duplex'] });
   });
 
   it('sells for the sell rate of the price', () => {

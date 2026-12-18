@@ -74,15 +74,19 @@ export const stepRent: Step = (s, a, _rng, msgs) => {
   }
   if (a.apartment !== 'room') {
     a.apartment = 'room';
-    for (const i of a.items.filter(i => !apartmentAllows('room', i.itemId))) {
+    const toSell = a.items.filter(i => !apartmentAllows('room', i.itemId));
+    // The eviction line comes first; the item count is filled in once the slot trim has run.
+    const evictionAt = msgs.length;
+    msgs.push('');
+    for (const i of toSell) {
       const value = resaleValue(i.itemId);
       a.cash += value;
       msgs.push(`Sold your ${ITEMS[i.itemId].name} for ${fmtMoney(value)} (no room for it)`);
     }
     a.items = a.items.filter(i => apartmentAllows('room', i.itemId));
     const removed = trimSlotItems(a, APARTMENTS.room.maxItems);
-    msgs.push(`You were evicted and moved to ${APARTMENTS.room.name}` +
-      (removed > 0 ? `; ${removed} item${removed === 1 ? '' : 's'} had to go` : ''));
+    msgs[evictionAt] = `You were evicted and moved to ${APARTMENTS.room.name}` +
+      (removed > 0 ? `; ${removed} item${removed === 1 ? '' : 's'} had to go` : '');
   } else {
     // By design: when even the cheapest room can't be paid, the rent rolls onto the loan instead of going through charge().
     a.loan += apt.rent;

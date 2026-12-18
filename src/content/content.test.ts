@@ -103,6 +103,21 @@ describe('content integrity', () => {
     expect(B.GROCERY_WEEK_PRICE).toBeLessThan(B.DINER_MEAL_PRICE);
   });
 
+  it('About shows the package version', () => {
+    expect(ABOUT_TEXT).toContain(`Version ${pkg.version}`);
+  });
+
+  it('properties are listed in ascending price order', () => {
+    const prices = Object.values(PROPERTIES).map((p) => p.price);
+    expect(prices).toEqual([...prices].sort((x, y) => x - y));
+  });
+
+  it('help names the luxury perk from data and carries no hard-coded sandbox count', () => {
+    const body = HOW_TO_PLAY.find((s) => s.title === 'Luxuries')!.body;
+    expect(body).toContain(`+${ITEMS.sports_car.bonusHours} hours`);
+    expect(PLACE_HELP.realty).not.toMatch(/\btwo\b/);
+  });
+
   it('no forbidden strings', () => {
     const text = JSON.stringify({ B, PLACES, COURSES, JOBS, APARTMENTS, ITEMS, PROPERTIES, GOAL_PRESETS, RIVAL_NAME, TRACK_COURSES, HOW_TO_PLAY, PLACE_HELP, KEYBOARD_HELP, ABOUT_TEXT });
     expect(text).not.toMatch(/Jones|Fast Lane|Monolith|Hi-Tech U|QT Clothing|Zalbank|Black's Market|Socket City|Rent Office/i);
@@ -131,10 +146,6 @@ describe('item resale rules', () => {
     }
     for (const apt of Object.values(APARTMENTS)) expect(apt.comfortCap).toBeGreaterThan(0);
     expect(APARTMENT_ORDER.map(a => APARTMENTS[a].comfortCap)).toEqual([...APARTMENT_ORDER.map(a => APARTMENTS[a].comfortCap)].sort((x, y) => x - y));
-  });
-
-  it('About shows the package version', () => {
-    expect(ABOUT_TEXT).toContain(`Version ${pkg.version}`);
   });
 });
 

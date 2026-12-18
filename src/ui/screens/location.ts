@@ -1,15 +1,15 @@
-import type { Action, ActorState, CourseId, GameState, PlaceId } from '../../engine/types';
+import type { Action, ActorState, CourseId, GameState, Item, PlaceId } from '../../engine/types';
 import { openCourses } from '../../engine/education';
 import { COURSES } from '../../content/courses';
 import { MENU_BUILDERS, placeActions, type ActionOption } from '../../engine/placeActions';
 import { jobEligibility, wageOf } from '../../engine/career';
-import { homePlace, ownsItem } from '../../engine/actor';
+import { homePlace, ownsItem, resaleValue } from '../../engine/actor';
 import { itemPrice, pawnValue } from '../../engine/shopping';
 import { B } from '../../content/balance';
 import { JOBS, jobTitle } from '../../content/jobs';
 import { PLACES } from '../../content/places';
 import { ITEMS } from '../../content/items';
-import { APARTMENTS } from '../../content/apartments';
+import { APARTMENTS, APARTMENT_TIER } from '../../content/apartments';
 import { PROPERTIES } from '../../content/properties';
 import { loanLimit } from '../../engine/bank';
 import { realEstateUnlocked } from '../../engine/realestate';
@@ -84,6 +84,15 @@ function collegePanel(_s: GameState, a: ActorState): HTMLElement {
         h('strong', {}, courseStatus(a, c.id)))));
 }
 
+/** Luxury facts for a shop row, from data: bonus hours, resale value, apartment need. */
+function itemTags(i: Item): string[] {
+  const tags: string[] = [];
+  if (i.bonusHours) tags.push(`+${i.bonusHours} hrs/wk`);
+  if (i.resale !== undefined && i.resale > B.PAWN_SELL_RATE) tags.push(`resells for ${money(resaleValue(i.id))}`);
+  if (i.minApartment) tags.push(`${APARTMENT_TIER[i.minApartment]} or better`);
+  return tags;
+}
+
 function shopPanel(place: PlaceId) {
   return (s: GameState, a: ActorState): HTMLElement =>
     h('div', { class: 'info-panel shop' },
@@ -92,7 +101,7 @@ function shopPanel(place: PlaceId) {
         const owned = ownsItem(a, i.id);
         return h('div', { class: onSale ? 'item-row sale' : 'item-row', 'data-item': i.id },
           h('span', { class: owned ? 'check ok' : 'check' }, owned ? '✓' : ' '),
-          ` ${i.name}: ${money(itemPrice(s, i.id))}`,
+          ` ${i.name}: ${money(itemPrice(s, i.id))}${itemTags(i).map((x) => ` · ${x}`).join('')}`,
           onSale ? h('strong', {}, ` SALE ${Math.round(s.sale.pct * 100)}% off (was ${money(i.price)})`) : null);
       }));
 }

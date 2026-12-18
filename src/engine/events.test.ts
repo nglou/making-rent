@@ -110,12 +110,17 @@ describe('headhunter', () => {
     expect(rank5.length).toBeGreaterThan(0);
     for (const j of rank5) {
       const s = loaded({ job: j.id });
-      if (ev.when!(s.player, s)) {
-        ev.apply(s.player, s, new Rng(1));
-        expect(JOBS[s.player.headhunter!.job].rank, j.id).toBeLessThanOrEqual(B.HEADHUNTER_MAX_RANK);
-      }
       expect(ev.when!(s.player, s), j.id).toBe(false);
     }
+  });
+
+  it('offers a rank 4 holder with a pager a job within the cap', () => {
+    const ev = EVENTS.find((e) => e.id === 'headhunter')!;
+    const holder = Object.values(JOBS).find((j) => j.rank === B.HEADHUNTER_MAX_RANK - 1)!;
+    const s = loaded({ job: holder.id });
+    expect(ev.when!(s.player, s)).toBe(true);
+    ev.apply(s.player, s, new Rng(1));
+    expect(JOBS[s.player.headhunter!.job].rank).toBeLessThanOrEqual(B.HEADHUNTER_MAX_RANK);
   });
 });
 
