@@ -1,6 +1,6 @@
 import type { ActorState, GameState, RelaxKind, WeekReport } from './types';
 import { Rng } from './rng';
-import { bonusHours, charge, homePlace, ownsItem } from './actor';
+import { apartmentAllows, bonusHours, charge, homePlace, ownsItem, resaleValue } from './actor';
 import { meetsGoals } from './goals';
 import { rollEvent, rollTheft } from './events';
 import { rollPawnStock, rollSale } from './state';
@@ -8,6 +8,7 @@ import { B } from '../content/balance';
 import { PROPERTIES } from '../content/properties';
 import { APARTMENTS } from '../content/apartments';
 import { ITEMS } from '../content/items';
+import { fmtMoney } from './realestate';
 
 export type Step = (s: GameState, a: ActorState, rng: Rng, msgs: string[]) => void;
 
@@ -73,6 +74,12 @@ export const stepRent: Step = (s, a, _rng, msgs) => {
   }
   if (a.apartment !== 'room') {
     a.apartment = 'room';
+    for (const i of a.items.filter(i => !apartmentAllows('room', i.itemId))) {
+      const value = resaleValue(i.itemId);
+      a.cash += value;
+      msgs.push(`Sold your ${ITEMS[i.itemId].name} for ${fmtMoney(value)} (no room for it)`);
+    }
+    a.items = a.items.filter(i => apartmentAllows('room', i.itemId));
     const removed = trimSlotItems(a, APARTMENTS.room.maxItems);
     msgs.push(`You were evicted and moved to ${APARTMENTS.room.name}` +
       (removed > 0 ? `; ${removed} item${removed === 1 ? '' : 's'} had to go` : ''));

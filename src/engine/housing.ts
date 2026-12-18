@@ -1,8 +1,9 @@
 import { registerHandlers } from './registry';
 import { needCash, needHours, needPlace } from './guards';
-import { slotsUsed } from './actor';
+import { apartmentAllows, slotsUsed } from './actor';
 import { B } from '../content/balance';
-import { APARTMENTS } from '../content/apartments';
+import { APARTMENTS, APARTMENT_TIER } from '../content/apartments';
+import { ITEMS } from '../content/items';
 
 registerHandlers({
   moveApartment(s, a, action) {
@@ -10,6 +11,11 @@ registerHandlers({
     const err = needPlace(a, 'rentals');
     if (err) return err;
     if (a.apartment === target.id) return 'You already live there';
+    const blocker = a.items.find(i => !apartmentAllows(target.id, i.itemId));
+    if (blocker) {
+      const it = ITEMS[blocker.itemId];
+      return `Your ${it.name} needs a ${APARTMENT_TIER[it.minApartment!]} or better`;
+    }
     if (slotsUsed(a) > target.maxItems) return 'Too much stuff for that place';
     const err2 = needHours(a, B.MOVE_HOURS) ?? needCash(a, target.rent);
     if (err2) return err2;

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { endWeek } from './week';
 import { newTestGame, setPlayer } from './testkit';
-import { addItem, homePlace, slotsUsed } from './actor';
+import { addItem, homePlace, resaleValue, slotsUsed } from './actor';
 import { B } from '../content/balance';
 import { APARTMENTS } from '../content/apartments';
 import { ITEMS } from '../content/items';
@@ -115,6 +115,18 @@ describe('stepRent', () => {
     expect(maxRemoved).toBeLessThanOrEqual(minKept);
     expect(p2.location).toBe(homePlace(p2));
     expect(p2.happiness).toBeLessThan(p1.happiness);
+  });
+
+  it('eviction sells items the room does not allow at resale value, then trims', () => {
+    const s = fed({ cash: 0, savings: 0, apartment: 'penthouse', rentDueWeek: 1, rentMissed: 1, items: [] });
+    addItem(s.player, 'art_collection');
+    addItem(s.player, 'hot_tub');
+    const w = endWeek(s);
+    const p = w.state.player;
+    expect(p.apartment).toBe('room');
+    expect(p.items.some(i => i.itemId === 'art_collection' || i.itemId === 'hot_tub')).toBe(false);
+    expect(p.cash).toBe(resaleValue('art_collection') + resaleValue('hot_tub'));
+    expect(w.report.player).toContain('Sold your Art Collection for $10,800 (no room for it)');
   });
 
   it('evicted while already in the room adds rent to the loan', () => {

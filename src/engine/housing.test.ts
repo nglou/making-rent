@@ -22,6 +22,13 @@ describe('moveApartment', () => {
     expect(s.player.rentMissed).toBe(0);
   });
 
+  it('blocks moving to a place too small for an owned item', () => {
+    const s0 = at('rentals', { apartment: 'penthouse' });
+    addItem(s0.player, 'hot_tub');
+    expect(fail(s0, { type: 'moveApartment', apartment: 'studio' })).toBe('Your Hot Tub needs a Flat or better');
+    expect(act(s0, { type: 'moveApartment', apartment: 'flat' }).player.apartment).toBe('flat');
+  });
+
   it('rejects moving to the current apartment', () => {
     const s0 = at('rentals');
     expect(fail(s0, { type: 'moveApartment', apartment: s0.player.apartment })).toBeTruthy();
