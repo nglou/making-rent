@@ -1,6 +1,6 @@
 import type { GameState } from '../engine/types';
 import { goalProgress } from '../engine/goals';
-import { ownsItem } from '../engine/actor';
+import { ownsItem, bonusHours } from '../engine/actor';
 import { B } from '../content/balance';
 import { APARTMENTS } from '../content/apartments';
 import { h } from './dom';
@@ -27,12 +27,13 @@ export interface HudHandlers { onPager?(): void }
 /** The Pager button appears only for an owner of a pager, and only when the screen can open it. */
 export function renderHud(s: GameState, on: HudHandlers = {}): HTMLElement {
   const a = s.player;
-  const pct = Math.max(0, Math.min(100, (a.hoursLeft / B.WEEK_HOURS) * 100));
+  const maxHours = B.WEEK_HOURS + bonusHours(a);
+  const pct = Math.max(0, Math.min(100, (a.hoursLeft / maxHours) * 100));
   return h('div', { class: 'hud' },
     h('span', { class: 'hud-week' }, `WEEK ${s.week}`),
     h('span', { class: 'hud-hours' },
       h('span', { class: 'bar' }, h('span', { class: 'bar-fill', style: `width:${pct}%` })),
-      ` ${a.hoursLeft}h/${B.WEEK_HOURS}`),
+      ` ${a.hoursLeft}h/${maxHours}`),
     h('span', { class: 'hud-cash' }, money(a.cash)),
     h('span', { class: `hud-rent${a.rentMissed > 0 ? ' warn' : ''}` }, rentText(s)),
     a.hungry && h('span', { class: 'tag warn' }, 'HUNGRY'),

@@ -9,6 +9,7 @@ import { newTestGame, setPlayer } from '../../engine/testkit';
 import { money } from '../hud';
 import { B } from '../../content/balance';
 import { JOBS } from '../../content/jobs';
+import { PROPERTIES } from '../../content/properties';
 
 const on = () => ({ action: vi.fn(), leave: vi.fn() });
 const state = (patch = {}) => setPlayer(newTestGame(), { cash: 100, ...patch });
@@ -158,5 +159,21 @@ describe('bank and realty panels', () => {
   it('realty lists properties once unlocked', () => {
     const el = renderLocation(state({ location: 'realty', cash: B.REAL_ESTATE_UNLOCK_NET_WORTH, items: [] }), 'realty', on());
     expect(el.querySelectorAll('[data-property]').length).toBeGreaterThan(0);
+  });
+
+  it('marks sandbox properties in the realty panel', () => {
+    const el = renderLocation(state({ location: 'realty', cash: B.REAL_ESTATE_UNLOCK_NET_WORTH, items: [] }), 'realty', on());
+    const sandbox = Object.values(PROPERTIES).filter((p) => p.sandbox);
+    expect(sandbox.length).toBeGreaterThan(0);
+    for (const p of sandbox) expect(el.querySelector(`[data-property=${p.id}]`)!.textContent).toContain('for after you win');
+    for (const p of Object.values(PROPERTIES).filter((q) => !q.sandbox)) {
+      expect(el.querySelector(`[data-property=${p.id}]`)!.textContent).not.toContain('for after you win');
+    }
+  });
+
+  it('pawn panel explains the rate and that luxuries hold value', () => {
+    const el = renderLocation(state({ location: 'pawn' }), 'pawn', on());
+    expect(el.querySelector('.info-panel.pawn')!.textContent).toContain(
+      `The pawn shop buys most things at ${Math.round(B.PAWN_SELL_RATE * 100)}% of their price; some luxury items hold more of their value.`);
   });
 });

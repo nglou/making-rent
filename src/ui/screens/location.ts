@@ -99,7 +99,7 @@ function shopPanel(place: PlaceId) {
 
 function pawnPanel(_s: GameState, a: ActorState): HTMLElement {
   return h('div', { class: 'info-panel pawn' },
-    line(`The pawn shop buys your things at ${Math.round(B.PAWN_SELL_RATE * 100)}% of their price.`),
+    line(`The pawn shop buys most things at ${Math.round(B.PAWN_SELL_RATE * 100)}% of their price; some luxury items hold more of their value.`),
     ...a.items.map((i) => h('div', { class: 'item-row', 'data-uid': String(i.uid) },
       `${ITEMS[i.itemId].name}: ${money(pawnValue(i.itemId))}`)));
 }
@@ -121,6 +121,7 @@ function realtyPanel(_s: GameState, a: ActorState): HTMLElement {
     ...Object.values(PROPERTIES).map((p) =>
       h('div', { class: 'property-row', 'data-property': p.id },
         `${p.name}: ${money(p.price)}, rent ${money(p.weeklyRent)}/wk, upkeep ${money(p.upkeep)}/wk`,
+        p.sandbox ? ' (for after you win)' : null,
         a.properties.includes(p.id) ? h('strong', {}, ' (owned)') : null)));
 }
 

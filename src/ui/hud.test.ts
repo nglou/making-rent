@@ -6,6 +6,7 @@ import { addItem } from '../engine/actor';
 import { createNewGame } from '../engine/state';
 import { GOAL_PRESETS } from '../content/presets';
 import { B } from '../content/balance';
+import { ITEMS } from '../content/items';
 
 describe('HUD', () => {
   it('shows week, hours bar, formatted cash and rent countdown', () => {
@@ -15,6 +16,15 @@ describe('HUD', () => {
     expect(el.textContent).toContain(`37h/${B.WEEK_HOURS}`);
     expect(el.textContent).toContain('$1,240');
     expect(el.textContent).toContain('Rent due in 2 wk');
+  });
+  it('counts bonus hours from owned items in the weekly maximum', () => {
+    const item = Object.values(ITEMS).find((i) => i.bonusHours)!;
+    const s = newTestGame();
+    addItem(s.player, item.id);
+    const max = B.WEEK_HOURS + item.bonusHours!;
+    const el = renderHud(setPlayer(s, { hoursLeft: max }));
+    expect(el.textContent).toContain(`${max}h/${max}`);
+    expect((el.querySelector('.bar-fill') as HTMLElement).getAttribute('style')).toContain('width:100%');
   });
   it('shows Rent OVERDUE once a payment was missed', () => {
     const s = setPlayer(newTestGame(), { rentMissed: 1, rentDueWeek: 2 });

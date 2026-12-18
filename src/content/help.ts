@@ -31,7 +31,7 @@ export const PLACE_HELP: Record<PlaceId, string> = {
   pawn: 'Sell your things, or buy second-hand bargains.',
   employment: 'Apply for any job in town.',
   rentals: 'Move to another apartment, or pay rent early.',
-  realty: `Buy and sell properties for weekly rent. Opens at ${money(B.REAL_ESTATE_UNLOCK_NET_WORTH)} net worth.`,
+  realty: `Buy and sell properties for weekly rent. Opens at ${money(B.REAL_ESTATE_UNLOCK_NET_WORTH)} net worth. The two biggest properties are for after you win.`,
   tower: 'Offices for the best-paid jobs.',
   wheels: 'Bicycles and cars for getting around town faster.',
   apt_room: HOME,

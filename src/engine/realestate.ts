@@ -20,8 +20,11 @@ registerHandlers({
     if (err) return err;
     if (a.properties.includes(property)) return 'You already own that';
     if (!realEstateUnlocked(a)) return `Metro Realty opens to buyers with ${fmtMoney(B.REAL_ESTATE_UNLOCK_NET_WORTH)} net worth`;
-    if (a.cash < p.price) return `Not enough cash (need ${fmtMoney(p.price)})`;
-    a.cash -= p.price;
+    if (a.cash + a.savings < p.price) return `Not enough money (need ${fmtMoney(p.price)})`;
+    // Cash first, then savings. Never a loan, so no charge().
+    const fromCash = Math.min(a.cash, p.price);
+    a.cash -= fromCash;
+    a.savings -= p.price - fromCash;
     a.properties.push(property);
     return [`You bought the ${p.name} for ${fmtMoney(p.price)}`];
   },

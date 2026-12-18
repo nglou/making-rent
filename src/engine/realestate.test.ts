@@ -4,6 +4,7 @@ import { realEstateUnlocked } from './realestate';
 import { placeActions } from './placeActions';
 import { B } from '../content/balance';
 import { PROPERTIES } from '../content/properties';
+import { fmtMoney } from './realestate';
 
 const duplex = PROPERTIES.duplex;
 const threshold = `$${B.REAL_ESTATE_UNLOCK_NET_WORTH.toLocaleString('en-US')}`;
@@ -31,11 +32,26 @@ describe('buyProperty / sellProperty', () => {
   });
 
   it('rejects short cash, double buy, wrong place', () => {
-    const unlocked = rich({ savings: 1_000_000, cash: duplex.price - 1 });
+    const unlocked = rich({ properties: ['garage_unit'], savings: 0, cash: duplex.price - 1 });
     expect(fail(unlocked, { type: 'buyProperty', property: 'duplex' })).toBeTruthy();
     const owned = rich({ properties: ['duplex'] });
     expect(fail(owned, { type: 'buyProperty', property: 'duplex' })).toBeTruthy();
     expect(fail(rich({ location: 'diner' }), { type: 'buyProperty', property: 'duplex' })).toBeTruthy();
+  });
+
+  it('pays from cash, then savings, never a loan', () => {
+    const price = PROPERTIES.strip_mall.price;
+    const s = act(rich({ cash: 50_000, savings: 100_000 }), { type: 'buyProperty', property: 'strip_mall' });
+    expect(s.player.cash).toBe(0);
+    expect(s.player.savings).toBe(150_000 - price);
+    expect(s.player.loan).toBe(0);
+    expect(s.player.properties).toEqual(['strip_mall']);
+  });
+
+  it('refuses when cash plus savings fall short', () => {
+    const price = PROPERTIES.strip_mall.price;
+    const s = rich({ cash: 50_000, savings: price - 50_000 - 1, location: 'realty', properties: ['duplex'] });
+    expect(fail(s, { type: 'buyProperty', property: 'strip_mall' })).toBe(`Not enough money (need ${fmtMoney(price)})`);
   });
 
   it('sells for the sell rate of the price', () => {
